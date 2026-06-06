@@ -1,0 +1,10 @@
+node_modules/
+.env
+dist/
+dist-ssr/
+*.local
+.DS_Store
+backend/uploads/
+frontend/dist/
+backend/.wwebjs_auth/
+backend/.wwebjs_cache/
