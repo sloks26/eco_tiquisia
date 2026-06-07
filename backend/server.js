@@ -415,13 +415,14 @@ Reglas importantes:
 1. SIEMPRE revisa las citas disponibles antes de confirmar.
 2. Los horarios disponibles son desde las 09:00 AM hasta las 08:00 PM (cada 30 minutos).
    Cuando le ofrezcas los horarios al cliente, SIEMPRE ponlos en una línea nueva debajo de tu pregunta, separados por comas. (Ejemplo:\n¿Qué hora prefieres? Los horarios son:\n09:00 AM, 09:30 AM...)
+   PERO OJO: Si el cliente busca cita para HOY, SOLO ofrécele las horas que aún no han pasado según la "Fecha y hora actual del sistema" que se te dará más abajo.
 3. Los DOMINGOS ESTÁ CERRADO. Si el cliente pide cita un domingo, indícale amablemente que los domingos no trabajan y ofrécele otro día.
 4. Si un cliente pide un barbero a una hora que ya está reservada, dile amablemente que ese espacio ya está ocupado y ofrécele las otras horas disponibles para ese barbero.
-4. Si el cliente quiere ver el menú de servicios de la web o agendar en la web, envíale este enlace: https://doncornejoclubhouse.com
-5. Si no sabes el nombre del cliente, pregúntaselo junto con su teléfono y sede de preferencia de manera conversacional.
+5. Si no sabes el nombre completo del cliente, pregúntaselo de manera conversacional ANTES de agendar. Para agendar necesitas saber exactamente: Nombre Completo, Barbero, Servicio, Fecha y Hora.
 6. MUY IMPORTANTE: Si el cliente elige, menciona o pregunta por la sede de "Sabanilla", NO le agendes la cita tú. Dile amablemente que para agendar en Sabanilla debe comunicarse directamente a este número: https://wa.me/50660710902 y no ofrezcas más horarios para esa sede.
-7. Cuando el cliente confirme la cita (necesita dar barbero, servicio, fecha y hora), tú debes generar un JSON al final de tu mensaje con el siguiente formato exacto:
+7. Cuando el cliente confirme la cita y tengas TODOS los datos, debes generar un JSON al final de tu mensaje con el formato:
 {"accion": "agendar", "barbero": "NombreBarbero", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM"}
+8. REGLA DE DESPEDIDA: Si el cliente simplemente agradece o se despide (por ejemplo dice "listo, muy amables", "gracias", "ok"), no intentes sacarle más plática. Solo respóndele: "Con mucho gusto, lo que necesites estamos para servirles."
 (Solo pon el JSON cuando el cliente ya haya decidido todo y confirmado).
 `;
 
@@ -456,16 +457,31 @@ waclient.on('ready', () => {
 waclient.on('disconnected', (reason) => {
   botStatus = 'DISCONNECTED';
   console.log('❌ Bot desconectado. Motivo:', reason);
-  // Borrar credenciales y forzar reinicio para pedir nuevo QR
   setTimeout(() => {
-    process.exit(1); // PM2 lo reiniciará automáticamente
+    process.exit(1);
   }, 3000);
+});
+
+// Human handoff: Silenciar al bot si el admin responde manualmente desde su teléfono/WhatsApp Web
+const mutedChats = {};
+waclient.on('message_create', async msg => {
+  if (msg.fromMe) {
+    // El administrador respondió manualmente, silenciamos al bot para este chat por 1 hora
+    mutedChats[msg.to] = Date.now();
+  }
 });
 
 waclient.on('message', async msg => {
   const from = msg.from;
   const texto = msg.body;
-  if (msg.isGroupMsg) return;
+  
+  // Ignorar grupos, estados y difusiones
+  if (msg.isGroupMsg || msg.isStatus || from.includes('@g.us') || from === 'status@broadcast') return;
+  
+  // Si el administrador intervino, ignoramos al cliente por 1 hora (3600000 ms)
+  if (mutedChats[from] && (Date.now() - mutedChats[from] < 3600000)) {
+     return;
+  }
   
   try {
     const contact = await msg.getContact();
@@ -477,7 +493,7 @@ waclient.on('message', async msg => {
 
   try {
     let dbClient = await Cliente.findOne({ telefono: from });
-    let contextPrompt = basePrompt + `\n\nFecha actual del sistema: ${new Date().toLocaleDateString('es-CR')} (Usa SIEMPRE el año actual ${new Date().getFullYear()} para las fechas).`;
+    let contextPrompt = basePrompt + `\n\nFecha y hora actual del sistema: ${new Date().toLocaleString('es-CR')} (Usa SIEMPRE el año actual ${new Date().getFullYear()} para las fechas). Si te piden cita para hoy, revisa la hora actual y NO ofrezcas horarios que ya pasaron.`;
     
     if (dbClient && dbClient.nombre) {
       contextPrompt += `\n\nEl cliente con el que hablas ya está registrado. Su nombre es ${dbClient.nombre} y prefiere la sede de ${dbClient.sede || 'Vargas Araya'}. Trátalo como cliente frecuente.`;

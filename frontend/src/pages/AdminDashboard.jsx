@@ -450,7 +450,12 @@ function AdminDashboard() {
                       <div key={i} className="calendar-cell" style={{ opacity: ok ? 1 : 0.25 }}>
                         <div className="calendar-date">{ok ? dn : ''}</div>
                         {c_dia.map((c, ci) => (
-                          <div key={ci} className="calendar-event">{c.cliente} - {c.fecha.split(' ')[1] || c.hora}</div>
+                          <div key={ci} className="calendar-event" style={{ lineHeight: '1.2', padding: '4px' }}>
+                            <strong style={{color:'#fff'}}>{c.cliente}</strong><br/>
+                            <span style={{fontSize:'0.65rem', color:'var(--gold)'}}>{c.telefono}</span><br/>
+                            <span style={{fontSize:'0.65rem'}}>{c.servicio}</span><br/>
+                            <span style={{fontSize:'0.7rem', fontWeight:'bold', color:'var(--gold-light)'}}>{c.fecha.split(' ')[1] || c.hora}</span>
+                          </div>
                         ))}
                       </div>
                     )
