@@ -153,8 +153,8 @@ export default function ClientView() {
       {/* Modal de Agendar Cita */}
       {showModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ background: '#111', border: '1px solid var(--border)', borderRadius: '8px', width: '100%', maxWidth: '560px', padding: '40px', position: 'relative' }}>
-            <button onClick={() => setShowModal(false)} style={{ position: 'absolute', top: '20px', right: '20px', background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer' }}><X size={24}/></button>
+          <div className="custom-scrollbar" style={{ background: '#111', border: '1px solid var(--border)', borderRadius: '8px', width: '100%', maxWidth: '560px', padding: '40px', position: 'relative', maxHeight: '90vh', overflowY: 'auto' }}>
+            <button onClick={() => setShowModal(false)} style={{ position: 'absolute', top: '20px', right: '20px', background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', zIndex: 10 }}><X size={24}/></button>
 
             {success ? (
               <div style={{ textAlign: 'center', padding: '40px 0' }}>
