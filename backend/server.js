@@ -512,11 +512,51 @@ waclient.on('message', async msg => {
     }
 
     const cfg = readConfig();
-    const barberosInfo = (cfg.barberos||[]).map(b => b.nombre + ' (' + b.especialidad + ')').join(', ');
     const serviciosInfo = (cfg.servicios||[]).map(s => s.nombre + ' (₡' + s.precio + ')').join(', ');
-    const citasOcupadas = (cfg.citas||[]).map(c => 'Barbero: ' + c.barbero + ' | Fecha: ' + c.fecha).join('; ');
-
-    contextPrompt += `\n\nInformación actual del sistema:\n- Barberos disponibles: ${barberosInfo}\n- Servicios: ${serviciosInfo}\n- Citas YA ocupadas (NO OFRECER ESTOS ESPACIOS): ${citasOcupadas || 'Ninguna cita agendada todavía.'}`;
+    
+    // Calcular disponibilidad REAL por barbero para hoy y mañana
+    const ALL_SLOTS = ['09:00 AM','09:30 AM','10:00 AM','10:30 AM','11:00 AM','11:30 AM',
+      '12:00 PM','12:30 PM','01:00 PM','01:30 PM','02:00 PM','02:30 PM','03:00 PM','03:30 PM',
+      '04:00 PM','04:30 PM','05:00 PM','05:30 PM','06:00 PM','06:30 PM','07:00 PM','07:30 PM','08:00 PM'];
+    
+    const nowCR = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Costa_Rica' }));
+    const todayStr = nowCR.toISOString().split('T')[0];
+    const tomorrowDate = new Date(nowCR); tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+    const tomorrowStr = tomorrowDate.toISOString().split('T')[0];
+    const isSundayToday = nowCR.getDay() === 0;
+    const isSundayTomorrow = tomorrowDate.getDay() === 0;
+    
+    const slotToMinutes = (slot) => {
+      const [time, period] = slot.split(' ');
+      let [h, m] = time.split(':').map(Number);
+      if (period === 'PM' && h !== 12) h += 12;
+      if (period === 'AM' && h === 12) h = 0;
+      return h * 60 + m;
+    };
+    const nowMinutes = nowCR.getHours() * 60 + nowCR.getMinutes();
+    
+    let disponibilidadPorBarbero = '';
+    for (const b of (cfg.barberos || [])) {
+      const ocupadasHoy = (cfg.citas||[])
+        .filter(c => c.barbero === b.nombre && c.fecha && c.fecha.startsWith(todayStr))
+        .map(c => c.fecha.split(' ')[1]);
+      const ocupadasManana = (cfg.citas||[])
+        .filter(c => c.barbero === b.nombre && c.fecha && c.fecha.startsWith(tomorrowStr))
+        .map(c => c.fecha.split(' ')[1]);
+      
+      const disponiblesHoy = isSundayToday ? [] : ALL_SLOTS.filter(s => 
+        slotToMinutes(s) > nowMinutes + 30 && !ocupadasHoy.includes(s)
+      );
+      const disponiblesManana = isSundayTomorrow ? [] : ALL_SLOTS.filter(s =>
+        !ocupadasManana.includes(s)
+      );
+      
+      disponibilidadPorBarbero += `\nBarbero ${b.nombre} (${b.especialidad}):`;
+      disponibilidadPorBarbero += `\n  - Hoy (${todayStr}): ${disponiblesHoy.length > 0 ? disponiblesHoy.join(', ') : 'SIN DISPONIBILIDAD para hoy'}`;
+      disponibilidadPorBarbero += `\n  - Manana (${tomorrowStr}): ${disponiblesManana.length > 0 ? disponiblesManana.join(', ') : 'CERRADO (domingo)'}`;
+    }
+    
+    contextPrompt += `\n\nINFORMACION EXACTA DEL SISTEMA (usa SOLO estos datos calculados, nunca inventes ni añadas horas que no estén aquí):\n- Servicios: ${serviciosInfo}\n- Disponibilidad verificada por barbero:${disponibilidadPorBarbero}`;
 
     if (!userConversations[from]) userConversations[from] = [{ role: 'system', content: contextPrompt }];
     else userConversations[from][0].content = contextPrompt;
