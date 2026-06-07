@@ -128,13 +128,7 @@ function AdminDashboard() {
   const citasFiltradas = agendaFilter === 'pendientes' ? [] : agendaFilter === 'para_hoy' ? citas.filter(c => c.fecha?.includes('Hoy')) : citas;
 
   return (
-    <div className="admin-dashboard-layout" style={{
-      backgroundImage: adminBg ? `url(${API}${adminBg})` : 'none',
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-      backgroundAttachment: 'fixed'
-    }}>
-      {adminBg && <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(10,10,10,0.92) 0%, rgba(10,10,10,0.85) 100%)', zIndex: 0 }} />}
+    <div className="admin-dashboard-layout">
       
       <div style={{ display: 'flex', width: '100%', flexDirection: 'inherit', position: 'relative', zIndex: 1 }}>
         {toast && (

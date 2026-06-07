@@ -42,12 +42,12 @@ export default function Login() {
       alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-sans)',
       position: 'relative'
     }}>
-      {adminBg && <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', zIndex: 0 }} />}
+      {adminBg && <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(17,17,17,0.5) 0%, rgba(10,10,10,0.8) 100%)', zIndex: 0 }} />}
       
       <div style={{ 
         width: '100%', maxWidth: '420px', padding: '48px 32px', textAlign: 'center',
-        background: adminBg ? 'rgba(30, 26, 24, 0.75)' : 'transparent',
-        backdropFilter: adminBg ? 'blur(16px)' : 'none',
+        background: adminBg ? 'rgba(30, 26, 24, 0.65)' : 'transparent',
+        backdropFilter: adminBg ? 'blur(20px)' : 'none',
         border: adminBg ? '1px solid rgba(188, 175, 158, 0.2)' : 'none',
         borderRadius: adminBg ? '16px' : '0',
         boxShadow: adminBg ? '0 20px 40px rgba(0,0,0,0.4)' : 'none',
