@@ -64,16 +64,49 @@ export default function ClientView() {
     setPreselService(servicio);
     setCita({ barbero: '', servicio, fecha: '', hora: '', nombre: '', telefono: '' });
     setStep(1); setSuccess(false); setShowModal(true);
+    setHorasDisponibles([]);
+    setCalendarMonth(new Date());
   };
 
-  const horasOcupadas = cita.barbero ? ['10:00 AM', '11:00 AM'] : [];
-  const horasDisponibles = HORARIOS.filter(h => !horasOcupadas.includes(h));
+  const [horasDisponibles, setHorasDisponibles] = useState([]);
+  const [calendarMonth, setCalendarMonth] = useState(new Date());
+  const [diasOcupados, setDiasOcupados] = useState({});
+
+  // Cuando cambia barbero o mes, pre-cargar qué días tienen disponibilidad
+  useEffect(() => {
+    if (!cita.barbero || step !== 2) return;
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+    const today = new Date(); today.setHours(0,0,0,0);
+    const checks = {};
+    const promises = [];
+    for (let d = 1; d <= 31; d++) {
+      const date = new Date(year, month, d);
+      if (date.getMonth() !== month) break;
+      if (date < today) { checks[`${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`] = 'pasado'; continue; }
+      if (date.getDay() === 0) { checks[`${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`] = 'cerrado'; continue; }
+      const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      promises.push(
+        fetch(`${API}/api/disponibilidad?barbero=${encodeURIComponent(cita.barbero)}&fecha=${dateStr}`)
+          .then(r => r.json()).then(data => { checks[dateStr] = data.slots.length === 0 ? 'lleno' : 'disponible'; }).catch(() => {})
+      );
+    }
+    Promise.all(promises).then(() => setDiasOcupados({ ...checks }));
+  }, [cita.barbero, calendarMonth, step]);
+
+  // Cuando cambia la fecha seleccionada, cargar horas disponibles
+  useEffect(() => {
+    if (!cita.fecha || !cita.barbero) return;
+    fetch(`${API}/api/disponibilidad?barbero=${encodeURIComponent(cita.barbero)}&fecha=${cita.fecha}`)
+      .then(r => r.json()).then(data => setHorasDisponibles(data.slots || [])).catch(() => setHorasDisponibles([]));
+  }, [cita.fecha, cita.barbero]);
 
   const confirmarCita = async () => {
     const payload = { ...cita, estado: 'Agendada', fecha: `${cita.fecha} ${cita.hora}`, cliente: cita.nombre };
     await fetch(`${API}/api/citas`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => {});
     setSuccess(true);
   };
+
 
   const enviarResena = async () => {
     await fetch(`${API}/api/resenas`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nuevaResena) }).catch(() => {});
@@ -161,32 +194,89 @@ export default function ClientView() {
                   </div>
                 )}
 
-                {step === 2 && (
-                  <div>
-                    <p style={{ color: 'var(--gold)', fontSize: '0.7rem', letterSpacing: '0.15em', marginBottom: '16px' }}>PASO 2 — FECHA Y HORARIO DISPONIBLE</p>
-                    <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>Barbero: <strong style={{ color: '#fff' }}>{cita.barbero}</strong> · {cita.servicio}</p>
-                    <input type="date" value={cita.fecha} onChange={e => setCita(p => ({...p, fecha: e.target.value, hora: ''}))} className="form-input" style={{ marginBottom: '20px' }} min={new Date().toISOString().split('T')[0]} />
-                    {cita.fecha && new Date(cita.fecha + 'T00:00:00').getDay() === 0 ? (
-                      <div style={{ textAlign: 'center', padding: '20px', background: 'rgba(244, 67, 54, 0.1)', border: '1px solid #f44336', borderRadius: '4px', marginBottom: '24px' }}>
-                        <p style={{ color: '#f44336', fontWeight: 'bold' }}>Los domingos estamos cerrados.</p>
-                        <p style={{ color: 'var(--text-light)', fontSize: '0.8rem', marginTop: '8px' }}>Por favor, selecciona otro día de la semana.</p>
-                      </div>
-                    ) : cita.fecha && (
-                      <>
-                        <p style={{ color: 'var(--gold)', fontSize: '0.7rem', letterSpacing: '0.12em', marginBottom: '12px' }}>HORARIOS DISPONIBLES</p>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '8px', marginBottom: '24px' }}>
-                          {horasDisponibles.map(h => (
-                            <button key={h} onClick={() => setCita(p => ({...p, hora: h}))} style={{ padding: '10px', border: `1px solid ${cita.hora === h ? 'var(--gold)' : 'var(--border)'}`, background: cita.hora === h ? 'rgba(188,175,158,0.15)' : 'transparent', color: cita.hora === h ? 'var(--gold)' : '#fff', borderRadius: '4px', cursor: 'pointer', fontSize: '0.78rem', transition: 'all 0.2s' }}>{h}</button>
-                          ))}
+                {step === 2 && (() => {
+                  const year = calendarMonth.getFullYear();
+                  const month = calendarMonth.getMonth();
+                  const firstDay = new Date(year, month, 1).getDay();
+                  const daysInMonth = new Date(year, month + 1, 0).getDate();
+                  const monthNames = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+                  const today = new Date(); today.setHours(0,0,0,0);
+                  const cells = [];
+                  for (let i = 0; i < firstDay; i++) cells.push(null);
+                  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+                  return (
+                    <div>
+                      <p style={{ color: 'var(--gold)', fontSize: '0.7rem', letterSpacing: '0.15em', marginBottom: '16px' }}>PASO 2 — FECHA Y HORARIO DISPONIBLE</p>
+                      <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>Barbero: <strong style={{ color: '#fff' }}>{cita.barbero}</strong> · {cita.servicio}</p>
+                      {/* Premium Calendar */}
+                      <div style={{ background: '#0d0d0d', border: '1px solid var(--border)', borderRadius: '8px', padding: '16px', marginBottom: '20px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                          <button onClick={() => setCalendarMonth(m => new Date(m.getFullYear(), m.getMonth()-1,1))} style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--gold)', cursor: 'pointer', padding: '4px 10px', borderRadius: '4px' }}>‹</button>
+                          <span style={{ color: '#fff', fontFamily: 'var(--font-serif)', fontSize: '1.1rem' }}>{monthNames[month]} {year}</span>
+                          <button onClick={() => setCalendarMonth(m => new Date(m.getFullYear(), m.getMonth()+1,1))} style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--gold)', cursor: 'pointer', padding: '4px 10px', borderRadius: '4px' }}>›</button>
                         </div>
-                      </>
-                    )}
-                    <div style={{ display: 'flex', gap: '12px' }}>
-                      <button onClick={() => setStep(1)} className="btn btn-outline" style={{ flex: 1, padding: '14px' }}>← Atrás</button>
-                      <button onClick={() => { if(cita.fecha && cita.hora) setStep(3); }} className="btn btn-gold" style={{ flex: 2, padding: '14px', opacity: (!cita.fecha || !cita.hora) ? 0.5 : 1 }}>Continuar →</button>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: '4px', textAlign: 'center' }}>
+                          {['D','L','M','X','J','V','S'].map(d => <div key={d} style={{ color: 'var(--text-muted)', fontSize: '0.65rem', padding: '4px', fontWeight: 600 }}>{d}</div>)}
+                          {cells.map((d, i) => {
+                            if (!d) return <div key={`e${i}`}/>;
+                            const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                            const dateObj = new Date(year, month, d);
+                            const estado = diasOcupados[dateStr];
+                            const isSelected = cita.fecha === dateStr;
+                            const isPast = dateObj < today;
+                            const isSunday = dateObj.getDay() === 0;
+                            const isFull = estado === 'lleno';
+                            const isDisabled = isPast || isSunday || isFull;
+                            return (
+                              <div key={d} onClick={() => !isDisabled && setCita(p => ({...p, fecha: dateStr, hora: ''}))} style={{
+                                padding: '8px 4px', borderRadius: '4px', cursor: isDisabled ? 'not-allowed' : 'pointer',
+                                background: isSelected ? 'var(--gold)' : 'transparent',
+                                color: isSelected ? '#000' : isPast || isSunday ? '#333' : isFull ? '#553' : '#fff',
+                                border: `1px solid ${isSelected ? 'var(--gold)' : estado === 'disponible' ? 'rgba(188,175,158,0.3)' : 'transparent'}`,
+                                fontWeight: isSelected ? 700 : 400,
+                                fontSize: '0.85rem',
+                                position: 'relative',
+                                transition: 'all 0.15s',
+                                opacity: isDisabled ? 0.35 : 1,
+                              }} title={isSunday ? 'Cerrado' : isFull ? 'Sin disponibilidad' : isPast ? 'Fecha pasada' : 'Disponible'}>
+                                {d}
+                                {estado === 'disponible' && !isSelected && <div style={{ position: 'absolute', bottom: '2px', left: '50%', transform: 'translateX(-50%)', width: '4px', height: '4px', borderRadius: '50%', background: 'var(--gold)' }}/>}
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <div style={{ display: 'flex', gap: '16px', marginTop: '12px', justifyContent: 'center' }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.65rem', color: 'var(--text-muted)' }}><span style={{ width:'8px',height:'8px',borderRadius:'50%',background:'var(--gold)',display:'inline-block' }}></span>Disponible</span>
+                          <span style={{ fontSize: '0.65rem', color: '#444' }}>⬜ Sin espacio / Cerrado</span>
+                        </div>
+                      </div>
+
+                      {/* Horas */}
+                      {cita.fecha && (
+                        <>
+                          <p style={{ color: 'var(--gold)', fontSize: '0.7rem', letterSpacing: '0.12em', marginBottom: '12px' }}>HORARIOS DISPONIBLES PARA {cita.fecha}</p>
+                          {horasDisponibles.length === 0 ? (
+                            <div style={{ textAlign: 'center', padding: '16px', background: 'rgba(244,67,54,0.1)', border: '1px solid #f44336', borderRadius: '4px', marginBottom: '24px' }}>
+                              <p style={{ color: '#f44336' }}>No hay horarios disponibles para esta fecha.</p>
+                            </div>
+                          ) : (
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '8px', marginBottom: '24px' }}>
+                              {horasDisponibles.map(h => (
+                                <button key={h} onClick={() => setCita(p => ({...p, hora: h}))} style={{ padding: '10px', border: `1px solid ${cita.hora === h ? 'var(--gold)' : 'var(--border)'}`, background: cita.hora === h ? 'rgba(188,175,158,0.15)' : 'transparent', color: cita.hora === h ? 'var(--gold)' : '#fff', borderRadius: '4px', cursor: 'pointer', fontSize: '0.78rem', transition: 'all 0.2s' }}>{h}</button>
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      )}
+                      <div style={{ display: 'flex', gap: '12px' }}>
+                        <button onClick={() => setStep(1)} className="btn btn-outline" style={{ flex: 1, padding: '14px' }}>← Atrás</button>
+                        <button onClick={() => { if(cita.fecha && cita.hora) setStep(3); }} className="btn btn-gold" style={{ flex: 2, padding: '14px', opacity: (!cita.fecha || !cita.hora) ? 0.5 : 1 }}>Continuar →</button>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
+
+
 
                 {step === 3 && (
                   <div>

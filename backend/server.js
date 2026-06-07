@@ -193,7 +193,56 @@ app.post('/api/citas', (req, res) => {
   cfg.citas.push(nueva);
   saveConfig(cfg);
   res.json(nueva);
+  // Notificar al barbero por WhatsApp si tiene número registrado
+  try {
+    const barbero = (cfg.barberos || []).find(b => b.nombre === nueva.barbero);
+    if (barbero && barbero.telefono && waclient && botStatus === 'CONNECTED') {
+      const telBarbero = barbero.telefono.replace(/\D/g, '') + '@c.us';
+      const msgBarbero = `✂️ *Nueva Cita Agendada*\n\n` +
+        `👤 Cliente: *${nueva.cliente}*\n` +
+        `📞 Teléfono: *${nueva.telefono}*\n` +
+        `🗓️ Fecha: *${nueva.fecha}*\n` +
+        `✨ Servicio: *${nueva.servicio}*\n\n` +
+        `📌 Recuerda confirmar la cita en el dashboard.`;
+      waclient.sendMessage(telBarbero, msgBarbero).catch(e => console.error('Error notif barbero:', e));
+    }
+  } catch(e) { console.error('Error en notificación barbero:', e); }
 });
+
+// Endpoint de disponibilidad para el frontend de reservas
+app.get('/api/disponibilidad', (req, res) => {
+  const ALL_SLOTS = ['09:00 AM','09:30 AM','10:00 AM','10:30 AM','11:00 AM','11:30 AM',
+    '12:00 PM','12:30 PM','01:00 PM','01:30 PM','02:00 PM','02:30 PM','03:00 PM','03:30 PM',
+    '04:00 PM','04:30 PM','05:00 PM','05:30 PM','06:00 PM','06:30 PM','07:00 PM','07:30 PM','08:00 PM'];
+  const slotToMinutes = (slot) => {
+    const [time, period] = slot.split(' ');
+    let [h, m] = time.split(':').map(Number);
+    if (period === 'PM' && h !== 12) h += 12;
+    if (period === 'AM' && h === 12) h = 0;
+    return h * 60 + m;
+  };
+  const cfg = readConfig();
+  const { barbero, fecha } = req.query;
+  if (!barbero || !fecha) return res.json({ slots: ALL_SLOTS });
+
+  const nowCR = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Costa_Rica' }));
+  const todayStr = nowCR.toISOString().split('T')[0];
+  const nowMinutes = nowCR.getHours() * 60 + nowCR.getMinutes();
+  const isToday = fecha === todayStr;
+
+  const ocupadas = (cfg.citas || [])
+    .filter(c => c.barbero === barbero && c.fecha && c.fecha.startsWith(fecha))
+    .map(c => c.fecha.split(' ')[1]);
+
+  const disponibles = ALL_SLOTS.filter(s => {
+    if (ocupadas.includes(s)) return false;
+    if (isToday && slotToMinutes(s) <= nowMinutes + 30) return false;
+    return true;
+  });
+
+  res.json({ slots: disponibles, ocupadas });
+});
+
 
 app.delete('/api/citas/:id', (req, res) => {
   const cfg = readConfig();
@@ -483,9 +532,12 @@ waclient.on('message', async msg => {
      return;
   }
   
+  // Extraer número real (para @lid devices, usamos contact.number)
+  let phoneNumber = from.replace('@c.us', '').replace('@lid', '');
   try {
     const contact = await msg.getContact();
     if (contact.isEnterprise || contact.isBusiness) return;
+    if (contact.number) phoneNumber = contact.number;
   } catch(e) {}
   
   // Ignorar mensajes viejos (más de 60 segundos) para evitar spam cuando el bot se conecta y lee mensajes atrasados
@@ -582,13 +634,26 @@ waclient.on('message', async msg => {
           barbero: actionData.barbero,
           servicio: actionData.servicio,
           fecha: actionData.fecha + ' ' + actionData.hora,
-          cliente: dbClient.nombre || 'Cliente WA',
-          telefono: from.replace('@c.us', ''),
+          cliente: dbClient.nombre || msg._data?.notifyName || 'Cliente WA',
+          telefono: phoneNumber,
           estado: 'Agendada'
         };
         cfg.citas.push(newCita);
         saveConfig(cfg);
         botReply += '\n\n✅ ¡Tu cita ha sido agendada con éxito en nuestro sistema!';
+        // Notificar al barbero
+        try {
+          const barberoCfg = (cfg.barberos || []).find(b => b.nombre === actionData.barbero);
+          if (barberoCfg && barberoCfg.telefono && botStatus === 'CONNECTED') {
+            const telBarbero = barberoCfg.telefono.replace(/\D/g, '') + '@c.us';
+            const msgB = `✂️ *Nueva Cita via WhatsApp*\n\n` +
+              `👤 Cliente: *${newCita.cliente}*\n` +
+              `📞 Teléfono: *${phoneNumber}*\n` +
+              `🗓️ Fecha: *${actionData.fecha} ${actionData.hora}*\n` +
+              `✨ Servicio: *${actionData.servicio}*`;
+            waclient.sendMessage(telBarbero, msgB).catch(() => {});
+          }
+        } catch(notifErr) { console.error('Error notif barbero:', notifErr); }
       } catch (err) {
         console.error('Error procesando agenda:', err);
       }
@@ -607,6 +672,41 @@ try {
 } catch(e) {
   console.log("Error initializing wa client", e);
 }
+
+// Recordatorio automático 24 horas antes de la cita
+setInterval(async () => {
+  if (botStatus !== 'CONNECTED') return;
+  try {
+    const cfg = readConfig();
+    const nowCR = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Costa_Rica' }));
+    const en24h = new Date(nowCR.getTime() + 24 * 60 * 60 * 1000);
+    const en24hStr = en24h.toISOString().split('T')[0];
+    const en24hHH = en24h.getHours().toString().padStart(2,'0');
+    const en24hMM = en24h.getMinutes().toString().padStart(2,'0');
+
+    for (const cita of (cfg.citas || [])) {
+      if (cita.recordatorioEnviado || !cita.telefono || !cita.fecha) continue;
+      const [fechaParte, ...horaParts] = cita.fecha.split(' ');
+      if (fechaParte !== en24hStr) continue;
+      const horaStr = horaParts.join(' '); // ej: "10:30 AM"
+      const slotHH = horaStr.slice(0,2);
+      const slotMM = horaStr.slice(3,5);
+      if (slotHH !== en24hHH || slotMM !== en24hMM) continue;
+      // Enviar recordatorio
+      const telefono = cita.telefono.replace(/\D/g, '') + '@c.us';
+      const msgRecordatorio = `⏰ *Recordatorio de tu Cita - Don Cornejo*\n\n` +
+        `Hola *${cita.cliente}*! Te recordamos que mañana tienes una cita.\n\n` +
+        `✂️ Barbero: *${cita.barbero}*\n` +
+        `🗓️ Fecha: *${cita.fecha}*\n` +
+        `✨ Servicio: *${cita.servicio}*\n\n` +
+        `📌 Si necesitas reprogramar, escríbenos.`;
+      await waclient.sendMessage(telefono, msgRecordatorio);
+      cfg.citas = cfg.citas.map(c => String(c.id) === String(cita.id) ? { ...c, recordatorioEnviado: true } : c);
+      saveConfig(cfg);
+      console.log(`📅 Recordatorio enviado a ${cita.cliente} para cita del ${cita.fecha}`);
+    }
+  } catch(e) { console.error('Error en recordatorio:', e); }
+}, 60 * 1000); // Chequea cada minuto
 
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`✅ Don Cornejo Server corriendo en http://0.0.0.0:${PORT}`);
