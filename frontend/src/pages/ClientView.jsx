@@ -66,7 +66,7 @@ export default function ClientView() {
     setPreselService(servicio);
     setCita({ barbero: '', servicio, fecha: '', hora: '', nombre: '', telefono: '' });
     setStep(1); setSuccess(false); setShowModal(true);
-    setHorasDisponibles([]);
+    setHorasDisponibles(null);
     setCalendarMonth(new Date());
   };
 
@@ -231,7 +231,7 @@ export default function ClientView() {
                             const isFull = estado === 'lleno';
                             const isDisabled = isPast || isSunday || isFull;
                             return (
-                              <div key={d} onClick={() => !isDisabled && setCita(p => ({...p, fecha: dateStr, hora: ''}))} style={{
+                              <div key={d} onClick={() => { if (!isDisabled) { setHorasDisponibles(null); setCita(p => ({...p, fecha: dateStr, hora: ''})); } }} style={{
                                 padding: '8px 4px', borderRadius: '4px', cursor: isDisabled ? 'not-allowed' : 'pointer',
                                 background: isSelected ? 'var(--gold)' : 'transparent',
                                 color: isSelected ? '#000' : isPast || isSunday ? '#333' : isFull ? '#553' : '#fff',
