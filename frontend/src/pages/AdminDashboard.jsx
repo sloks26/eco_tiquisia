@@ -136,7 +136,7 @@ function AdminDashboard() {
     }}>
       {adminBg && <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(10,10,10,0.92) 0%, rgba(10,10,10,0.85) 100%)', zIndex: 0 }} />}
       
-      <div style={{ display: 'contents', position: 'relative', zIndex: 1 }}>
+      <div style={{ display: 'flex', width: '100%', flexDirection: 'inherit', position: 'relative', zIndex: 1 }}>
         <div style={{ position: 'fixed', top: '20px', right: '20px', background: '#00e676', color: '#000', padding: '14px 24px', borderRadius: '4px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px', zIndex: 9999, boxShadow: '0 4px 20px rgba(0,0,0,0.5)' }}>
           <CheckCircle size={18}/> {toast}
         </div>
