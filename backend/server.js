@@ -211,9 +211,9 @@ app.post('/api/citas', (req, res) => {
 });
 
 // Función auxiliar para generar slots dinámicos
-const generateSlots = (horarios) => {
-  const startStr = (horarios && horarios.apertura) || '09:00 AM';
-  const endStr = (horarios && horarios.cierre) || '08:00 PM';
+const generateSlots = (horarios, isSunday = false) => {
+  const startStr = (isSunday && horarios && horarios.aperturaDomingo) ? horarios.aperturaDomingo : ((horarios && horarios.apertura) || '09:00 AM');
+  const endStr = (isSunday && horarios && horarios.cierreDomingo) ? horarios.cierreDomingo : ((horarios && horarios.cierre) || '08:00 PM');
   const parseHour = (str) => {
     let [time, period] = str.split(' ');
     let [h, m] = time.split(':').map(Number);
@@ -237,8 +237,12 @@ const generateSlots = (horarios) => {
 // Endpoint de disponibilidad para el frontend de reservas
 app.get('/api/disponibilidad', (req, res) => {
   const cfg = readConfig();
-  const ALL_SLOTS = generateSlots(cfg.horarios);
+  const { barbero, fecha } = req.query;
+  const isReqSunday = fecha ? new Date(fecha + 'T00:00:00').getDay() === 0 : false;
+  const ALL_SLOTS = generateSlots(cfg.horarios, isReqSunday);
   
+  if (!barbero || !fecha) return res.json({ slots: ALL_SLOTS });
+
   const slotToMinutes = (slot) => {
     const [time, period] = slot.split(' ');
     let [h, m] = time.split(':').map(Number);
@@ -246,8 +250,6 @@ app.get('/api/disponibilidad', (req, res) => {
     if (period === 'AM' && h === 12) h = 0;
     return h * 60 + m;
   };
-  const { barbero, fecha } = req.query;
-  if (!barbero || !fecha) return res.json({ slots: ALL_SLOTS });
 
   const nowCR = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Costa_Rica' }));
   const todayStr = nowCR.toISOString().split('T')[0];
@@ -590,17 +592,19 @@ waclient.on('message', async msg => {
     const cfg = readConfig();
     const serviciosInfo = (cfg.servicios||[]).map(s => s.nombre + ' (₡' + s.precio + ')').join(', ');
     
-    // Calcular disponibilidad REAL por barbero para hoy y mañana
-    const ALL_SLOTS = generateSlots(cfg.horarios);
-    
     const nowCR = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Costa_Rica' }));
     const todayStr = nowCR.toISOString().split('T')[0];
+    const isTodaySunday = nowCR.getDay() === 0;
+    const ALL_SLOTS_TODAY = generateSlots(cfg.horarios, isTodaySunday);
+
     const tomorrowDate = new Date(nowCR); tomorrowDate.setDate(tomorrowDate.getDate() + 1);
     const tomorrowStr = tomorrowDate.toISOString().split('T')[0];
+    const isTomorrowSunday = tomorrowDate.getDay() === 0;
+    const ALL_SLOTS_TOMORROW = generateSlots(cfg.horarios, isTomorrowSunday);
     
     const cerrarDomingos = cfg.horarios ? (cfg.horarios.cerrarDomingos !== false) : true;
-    const isSundayToday = cerrarDomingos && nowCR.getDay() === 0;
-    const isSundayTomorrow = cerrarDomingos && tomorrowDate.getDay() === 0;
+    const isTodayClosed = cerrarDomingos && isTodaySunday;
+    const isTomorrowClosed = cerrarDomingos && isTomorrowSunday;
     
     const slotToMinutes = (slot) => {
       const [time, period] = slot.split(' ');
@@ -620,16 +624,16 @@ waclient.on('message', async msg => {
         .filter(c => c.barbero === b.nombre && c.fecha && c.fecha.startsWith(tomorrowStr))
         .map(c => c.fecha.split(' ')[1]);
       
-      const disponiblesHoy = isSundayToday ? [] : ALL_SLOTS.filter(s => 
+      const disponiblesHoy = isTodayClosed ? [] : ALL_SLOTS_TODAY.filter(s => 
         slotToMinutes(s) > nowMinutes + 30 && !ocupadasHoy.includes(s)
       );
-      const disponiblesManana = isSundayTomorrow ? [] : ALL_SLOTS.filter(s =>
+      const disponiblesManana = isTomorrowClosed ? [] : ALL_SLOTS_TOMORROW.filter(s =>
         !ocupadasManana.includes(s)
       );
       
       disponibilidadPorBarbero += `\nBarbero ${b.nombre} (${b.especialidad}):`;
-      disponibilidadPorBarbero += `\n  - Hoy (${todayStr}): ${disponiblesHoy.length > 0 ? disponiblesHoy.join(', ') : 'SIN DISPONIBILIDAD para hoy'}`;
-      disponibilidadPorBarbero += `\n  - Manana (${tomorrowStr}): ${disponiblesManana.length > 0 ? disponiblesManana.join(', ') : 'CERRADO (domingo)'}`;
+      disponibilidadPorBarbero += `\n  - Hoy (${todayStr}): ${disponiblesHoy.length > 0 ? disponiblesHoy.join(', ') : (isTodayClosed ? 'CERRADO (domingo)' : 'SIN DISPONIBILIDAD para hoy')}`;
+      disponibilidadPorBarbero += `\n  - Manana (${tomorrowStr}): ${disponiblesManana.length > 0 ? disponiblesManana.join(', ') : (isTomorrowClosed ? 'CERRADO (domingo)' : 'SIN DISPONIBILIDAD para mañana')}`;
     }
     
     contextPrompt += `\n\nINFORMACION EXACTA DEL SISTEMA (usa SOLO estos datos calculados, nunca inventes ni añadas horas que no estén aquí):\n- Servicios: ${serviciosInfo}\n- Disponibilidad verificada por barbero:${disponibilidadPorBarbero}`;

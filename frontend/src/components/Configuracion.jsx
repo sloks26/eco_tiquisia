@@ -6,6 +6,8 @@ export default function Configuracion({ showToast }) {
   const [horaApertura, setHoraApertura] = useState('09:00 AM');
   const [horaCierre, setHoraCierre] = useState('08:00 PM');
   const [cerrarDomingos, setCerrarDomingos] = useState(true);
+  const [horaAperturaDomingo, setHoraAperturaDomingo] = useState('09:00 AM');
+  const [horaCierreDomingo, setHoraCierreDomingo] = useState('03:00 PM');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -15,6 +17,8 @@ export default function Configuracion({ showToast }) {
         setHoraApertura(d.horarios.apertura || '09:00 AM');
         setHoraCierre(d.horarios.cierre || '08:00 PM');
         setCerrarDomingos(d.horarios.cerrarDomingos !== false); // default true
+        setHoraAperturaDomingo(d.horarios.aperturaDomingo || '09:00 AM');
+        setHoraCierreDomingo(d.horarios.cierreDomingo || '03:00 PM');
       }
     }).catch(() => {});
   }, []);
@@ -25,7 +29,7 @@ export default function Configuracion({ showToast }) {
     await fetch(`${API}/api/config/settings`, { 
       method: 'PUT', 
       headers: { 'Content-Type': 'application/json' }, 
-      body: JSON.stringify({ nombre, horarios: { apertura: horaApertura, cierre: horaCierre, cerrarDomingos } }) 
+      body: JSON.stringify({ nombre, horarios: { apertura: horaApertura, cierre: horaCierre, cerrarDomingos, aperturaDomingo: horaAperturaDomingo, cierreDomingo: horaCierreDomingo } }) 
     });
     setLoading(false);
     showToast('Configuración actualizada correctamente');
@@ -45,7 +49,7 @@ export default function Configuracion({ showToast }) {
           style={{ width: '100%', background: 'transparent', border: '1px solid var(--border)', color: '#fff', padding: '14px', marginBottom: '24px', outline: 'none', borderRadius: '4px', fontSize: '1.1rem' }}
         />
         
-        <h4 style={{ color: '#fff', fontSize: '1.1rem', marginBottom: '16px', borderBottom: '1px solid var(--border)', paddingBottom: '8px' }}>Horario de Atención</h4>
+        <h4 style={{ color: '#fff', fontSize: '1.1rem', marginBottom: '16px', borderBottom: '1px solid var(--border)', paddingBottom: '8px' }}>Horario Lunes a Sábado</h4>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
           <div>
             <label style={{ display: 'block', fontSize: '0.7rem', color: 'var(--gold)', letterSpacing: '0.1em', marginBottom: '10px' }}>HORA DE APERTURA</label>
@@ -61,12 +65,32 @@ export default function Configuracion({ showToast }) {
           </div>
         </div>
         
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '32px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
           <input type="checkbox" id="domingos" checked={cerrarDomingos} onChange={e => setCerrarDomingos(e.target.checked)} style={{ width: '18px', height: '18px' }} />
           <label htmlFor="domingos" style={{ color: '#fff', cursor: 'pointer' }}>Cerrar los Domingos</label>
         </div>
 
-        <button onClick={guardar} disabled={loading} className="btn btn-gold" style={{ width: '100%', padding: '14px', fontSize: '0.85rem' }}>
+        {!cerrarDomingos && (
+          <>
+            <h4 style={{ color: '#fff', fontSize: '1.1rem', marginBottom: '16px', borderBottom: '1px solid var(--border)', paddingBottom: '8px' }}>Horario Domingo</h4>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '32px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.7rem', color: 'var(--gold)', letterSpacing: '0.1em', marginBottom: '10px' }}>HORA DE APERTURA</label>
+                <select value={horaAperturaDomingo} onChange={e => setHoraAperturaDomingo(e.target.value)} className="form-input">
+                  {slotOptions.map(h => <option key={`od_${h}`} value={h}>{h}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.7rem', color: 'var(--gold)', letterSpacing: '0.1em', marginBottom: '10px' }}>HORA DE CIERRE</label>
+                <select value={horaCierreDomingo} onChange={e => setHoraCierreDomingo(e.target.value)} className="form-input">
+                  {slotOptions.map(h => <option key={`cd_${h}`} value={h}>{h}</option>)}
+                </select>
+              </div>
+            </div>
+          </>
+        )}
+
+        <button onClick={guardar} disabled={loading} className="btn btn-gold" style={{ width: '100%', padding: '14px', fontSize: '0.85rem', marginTop: cerrarDomingos ? '12px' : '0' }}>
           {loading ? 'Guardando...' : 'Guardar Configuración'}
         </button>
       </div>
