@@ -70,7 +70,7 @@ export default function ClientView() {
     setCalendarMonth(new Date());
   };
 
-  const [horasDisponibles, setHorasDisponibles] = useState([]);
+  const [horasDisponibles, setHorasDisponibles] = useState(null);
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const [diasOcupados, setDiasOcupados] = useState({});
 
@@ -99,6 +99,7 @@ export default function ClientView() {
   // Cuando cambia la fecha seleccionada, cargar horas disponibles
   useEffect(() => {
     if (!cita.fecha || !cita.barbero) return;
+    setHorasDisponibles(null);
     fetch(`${API}/api/disponibilidad?barbero=${encodeURIComponent(cita.barbero)}&fecha=${cita.fecha}`)
       .then(r => r.json()).then(data => setHorasDisponibles(data.slots || [])).catch(() => setHorasDisponibles([]));
   }, [cita.fecha, cita.barbero]);
@@ -257,7 +258,11 @@ export default function ClientView() {
                       {cita.fecha && (
                         <>
                           <p style={{ color: 'var(--gold)', fontSize: '0.7rem', letterSpacing: '0.12em', marginBottom: '12px' }}>HORARIOS DISPONIBLES PARA {cita.fecha}</p>
-                          {horasDisponibles.length === 0 ? (
+                          {horasDisponibles === null ? (
+                            <div style={{ textAlign: 'center', padding: '16px', marginBottom: '24px' }}>
+                              <p style={{ color: 'var(--text-muted)' }}>Cargando disponibilidad...</p>
+                            </div>
+                          ) : horasDisponibles.length === 0 ? (
                             <div style={{ textAlign: 'center', padding: '16px', background: 'rgba(244,67,54,0.1)', border: '1px solid #f44336', borderRadius: '4px', marginBottom: '24px' }}>
                               <p style={{ color: '#f44336' }}>No hay horarios disponibles para esta fecha.</p>
                             </div>
