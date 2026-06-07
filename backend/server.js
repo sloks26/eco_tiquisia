@@ -100,6 +100,15 @@ const heroStorage = multer.diskStorage({
 });
 const upload = multer({ storage: heroStorage, limits: { fileSize: 100 * 1024 * 1024 } });
 
+const adminBgStorage = multer.diskStorage({
+  destination: (_, __, cb) => cb(null, UPLOADS),
+  filename: (_, file, cb) => {
+    const ext = path.extname(file.originalname);
+    cb(null, `admin_bg${ext}`);
+  }
+});
+const uploadAdminBg = multer({ storage: adminBgStorage, limits: { fileSize: 100 * 1024 * 1024 } });
+
 const barberoStorage = multer.diskStorage({
   destination: (_, __, cb) => cb(null, UPLOADS),
   filename: (req, file, cb) => {
@@ -139,7 +148,16 @@ app.post('/api/hero', upload.single('hero'), (req, res) => {
   const cfg = readConfig();
   cfg.hero_file = `/uploads/${req.file.filename}`;
   saveConfig(cfg);
-  res.json({ success: true, url: cfg.hero_file });
+  res.json({ success: true, fileUrl: cfg.hero_file });
+});
+
+// Subir fondo del admin dashboard
+app.post('/api/admin_bg', uploadAdminBg.single('admin_bg'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No se recibió archivo' });
+  const cfg = readConfig();
+  cfg.admin_bg_file = `/uploads/${req.file.filename}`;
+  saveConfig(cfg);
+  res.json({ success: true, fileUrl: cfg.admin_bg_file });
 });
 
 // Settings generales (Nombre, Horarios)

@@ -1,10 +1,17 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { API } from '../api';
+
 export default function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [adminBg, setAdminBg] = useState(null);
+
+  React.useEffect(() => {
+    fetch(`${API}/api/config`).then(r => r.json()).then(d => setAdminBg(d.admin_bg_file)).catch(() => {});
+  }, []);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -27,8 +34,25 @@ export default function Login() {
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#111', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-sans)' }}>
-      <div style={{ width: '100%', maxWidth: '400px', padding: '40px 20px', textAlign: 'center' }}>
+    <div style={{ 
+      display: 'flex', minHeight: '100vh', 
+      backgroundColor: '#111', 
+      backgroundImage: adminBg ? `url(${API}${adminBg})` : 'none',
+      backgroundSize: 'cover', backgroundPosition: 'center',
+      alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-sans)',
+      position: 'relative'
+    }}>
+      {adminBg && <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', zIndex: 0 }} />}
+      
+      <div style={{ 
+        width: '100%', maxWidth: '420px', padding: '48px 32px', textAlign: 'center',
+        background: adminBg ? 'rgba(30, 26, 24, 0.75)' : 'transparent',
+        backdropFilter: adminBg ? 'blur(16px)' : 'none',
+        border: adminBg ? '1px solid rgba(188, 175, 158, 0.2)' : 'none',
+        borderRadius: adminBg ? '16px' : '0',
+        boxShadow: adminBg ? '0 20px 40px rgba(0,0,0,0.4)' : 'none',
+        position: 'relative', zIndex: 1
+      }}>
         
         {/* Logo Circular */}
         <div style={{ width: '80px', height: '80px', borderRadius: '50%', backgroundColor: 'var(--surface)', border: '2px solid var(--gold)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px', boxShadow: '0 4px 20px rgba(0,0,0,0.5)' }}>

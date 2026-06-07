@@ -44,8 +44,10 @@ function AdminDashboard() {
   const [resenaFilter, setResenaFilter] = useState('todas');
   const [botStatus, setBotStatus] = useState('');
   const [botQr, setBotQr] = useState('');
+  const [adminBg, setAdminBg] = useState(null);
 
   useEffect(() => {
+    fetch(`${API}/api/config`).then(r => r.json()).then(d => setAdminBg(d.admin_bg_file)).catch(() => {});
     fetch(`${API}/api/citas`).then(r => r.json()).then(setCitas).catch(() => {});
     fetch(`${API}/api/metricas`).then(r => r.json()).then(setMetricas).catch(() => {});
     fetch(`${API}/api/servicios`).then(r => r.json()).then(setServiciosAll).catch(() => {});
@@ -126,9 +128,15 @@ function AdminDashboard() {
   const citasFiltradas = agendaFilter === 'pendientes' ? [] : agendaFilter === 'para_hoy' ? citas.filter(c => c.fecha?.includes('Hoy')) : citas;
 
   return (
-    <div className="admin-dashboard-layout">
-
-      {toast && (
+    <div className="admin-dashboard-layout" style={{
+      backgroundImage: adminBg ? `url(${API}${adminBg})` : 'none',
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+      backgroundAttachment: 'fixed'
+    }}>
+      {adminBg && <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(10,10,10,0.92) 0%, rgba(10,10,10,0.85) 100%)', zIndex: 0 }} />}
+      
+      <div style={{ display: 'contents', position: 'relative', zIndex: 1 }}>
         <div style={{ position: 'fixed', top: '20px', right: '20px', background: '#00e676', color: '#000', padding: '14px 24px', borderRadius: '4px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px', zIndex: 9999, boxShadow: '0 4px 20px rgba(0,0,0,0.5)' }}>
           <CheckCircle size={18}/> {toast}
         </div>
@@ -558,6 +566,7 @@ function BarberosList({ showToast }) {
           </div>
         ))}
       </div>
+      </div> {/* End display: contents */}
     </div>
   );
 }

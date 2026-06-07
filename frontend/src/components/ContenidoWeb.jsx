@@ -4,8 +4,11 @@ import { Upload, CheckCircle } from 'lucide-react';
 
 export default function ContenidoWeb({ showToast }) {
   const [heroFile, setHeroFile] = useState(null);
+  const [adminBgFile, setAdminBgFile] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadingBg, setUploadingBg] = useState(false);
   const [uploaded, setUploaded] = useState(false);
+  const [uploadedBg, setUploadedBg] = useState(false);
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
@@ -33,6 +36,26 @@ export default function ContenidoWeb({ showToast }) {
       showToast('Error de conexión con el servidor');
     }
     setUploading(false);
+  };
+
+  const subirAdminBg = async () => {
+    if (!adminBgFile) return showToast('Primero selecciona un archivo de fondo');
+    setUploadingBg(true);
+    const form = new FormData();
+    form.append('admin_bg', adminBgFile);
+    try {
+      const r = await fetch(`${API}/api/admin_bg`, { method: 'POST', body: form });
+      const data = await r.json();
+      if (data.success) {
+        setUploadedBg(true);
+        showToast('¡Fondo del Dashboard actualizado! Se aplicará automáticamente.');
+      } else {
+        showToast('Error al subir el fondo');
+      }
+    } catch {
+      showToast('Error de conexión');
+    }
+    setUploadingBg(false);
   };
 
   const [textos, setTextos] = useState({
@@ -101,6 +124,41 @@ export default function ContenidoWeb({ showToast }) {
           </label>
           <button onClick={subirHero} disabled={uploading || !heroFile} className="btn btn-gold" style={{ width: '100%', padding: '14px', fontSize: '0.85rem', opacity: (!heroFile || uploading) ? 0.5 : 1 }}>
             {uploading ? 'Subiendo archivo...' : 'Subir y Aplicar a la Portada'}
+          </button>
+        </div>
+      </div>
+
+      {/* Admin Background Upload */}
+      <div style={{ marginBottom: '40px' }}>
+        <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.8rem', color: '#fff', marginBottom: '8px' }}>Fondo del Dashboard</h3>
+        <p style={{ color: 'var(--text-muted)', marginBottom: '20px', fontSize: '0.9rem' }}>Sube la imagen que quieres ver de fondo cuando inicies sesión en este panel. Se oscurecerá automáticamente para mantener la legibilidad.</p>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '4px', padding: '24px' }}>
+          <label style={{
+            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+            padding: '40px', border: `2px dashed ${uploadedBg ? '#00e676' : adminBgFile ? 'var(--gold)' : 'var(--border)'}`,
+            borderRadius: '4px', cursor: 'pointer', transition: 'all 0.3s', marginBottom: '16px',
+            background: uploadedBg ? 'rgba(0,230,118,0.05)' : adminBgFile ? 'rgba(188,175,158,0.05)' : 'transparent'
+          }}>
+            <input type="file" accept="image/*" onChange={(e) => { setAdminBgFile(e.target.files[0]); setUploadedBg(false); }} style={{ display: 'none' }} />
+            {uploadedBg ? (
+              <>
+                <CheckCircle size={40} color="#00e676" />
+                <span style={{ color: '#00e676', marginTop: '12px', fontSize: '1rem', fontWeight: 600 }}>¡Fondo subido exitosamente!</span>
+              </>
+            ) : adminBgFile ? (
+              <>
+                <Upload size={40} color="var(--gold)" />
+                <span style={{ color: '#fff', marginTop: '12px', fontSize: '0.95rem' }}>{adminBgFile.name}</span>
+              </>
+            ) : (
+              <>
+                <Upload size={40} color="var(--text-muted)" />
+                <span style={{ color: '#fff', marginTop: '12px', fontSize: '0.95rem' }}>Toca aquí para seleccionar imagen</span>
+              </>
+            )}
+          </label>
+          <button onClick={subirAdminBg} disabled={uploadingBg || !adminBgFile} className="btn btn-gold" style={{ width: '100%', padding: '14px', fontSize: '0.85rem', opacity: (!adminBgFile || uploadingBg) ? 0.5 : 1 }}>
+            {uploadingBg ? 'Subiendo...' : 'Aplicar Fondo'}
           </button>
         </div>
       </div>
