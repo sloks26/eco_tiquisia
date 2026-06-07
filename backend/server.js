@@ -655,7 +655,7 @@ waclient.on('message', async msg => {
         !ocupadasManana.includes(s)
       );
       
-      disponibilidadPorBarbero += `\nBarbero ${b.nombre} (${b.especialidad}):`;
+      disponibilidadPorBarbero += `\nBarbero ${b.nombre} (${b.especialidad}) - Sede: ${b.sede || 'Sabanilla'}:`;
       disponibilidadPorBarbero += `\n  - Hoy (${todayStr}): ${disponiblesHoy.length > 0 ? disponiblesHoy.join(', ') : (isTodayClosed ? 'CERRADO (domingo)' : 'SIN DISPONIBILIDAD para hoy')}`;
       disponibilidadPorBarbero += `\n  - Manana (${tomorrowStr}): ${disponiblesManana.length > 0 ? disponiblesManana.join(', ') : (isTomorrowClosed ? 'CERRADO (domingo)' : 'SIN DISPONIBILIDAD para mañana')}`;
     }
