@@ -488,9 +488,11 @@ function AdminDashboard() {
         {activeTab === 'accesos' && <Accesos showToast={showToast} />}
         {activeTab === 'config' && <Configuracion showToast={showToast} />}
       </main>
+      </div> {/* End layout flex wrapper */}
     </div>
   );
 }
+
 
 // Barberos inline
 const SERVER_URL = window.location.origin;
@@ -567,7 +569,6 @@ function BarberosList({ showToast }) {
           </div>
         ))}
       </div>
-      </div> {/* End display: contents */}
     </div>
   );
 }
