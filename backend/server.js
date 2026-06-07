@@ -206,8 +206,28 @@ app.get('/api/bot/status', (_, res) => {
 // ─── CITAS ───────────────────────────────────────────────────────
 app.get('/api/citas', (_, res) => res.json(readConfig().citas));
 
+const webRateLimits = {};
+
 app.post('/api/citas', (req, res) => {
+  const ip = req.ip || req.connection.remoteAddress;
+  const now = Date.now();
+  if (!webRateLimits[ip]) webRateLimits[ip] = [];
+  webRateLimits[ip] = webRateLimits[ip].filter(t => now - t < 3600000); // 1 hora
+  
+  if (webRateLimits[ip].length >= 5) {
+    return res.status(429).json({ error: 'Has alcanzado el límite de peticiones (máx 5 por hora). Intenta más tarde.' });
+  }
+  
   const cfg = readConfig();
+  
+  // Limitar por número de teléfono
+  const pendingByPhone = (cfg.citas || []).filter(c => c.telefono === req.body.telefono && (c.estado === 'Agendada' || c.estado === 'Pendiente'));
+  if (pendingByPhone.length >= 3) {
+    return res.status(403).json({ error: 'Este número ya tiene el máximo de citas pendientes (3). Comuníquese al WhatsApp.' });
+  }
+
+  webRateLimits[ip].push(now);
+
   const nueva = { id: Date.now(), ...req.body };
   cfg.citas.push(nueva);
   saveConfig(cfg);
@@ -681,32 +701,40 @@ waclient.on('message', async msg => {
       try {
         const actionData = JSON.parse(match[0]);
         botReply = botReply.replace(match[0], '').trim();
-        const newCita = {
-          id: Date.now(),
-          barbero: actionData.barbero,
-          servicio: actionData.servicio,
-          fecha: actionData.fecha + ' ' + actionData.hora,
-          cliente: dbClient.nombre || msg._data?.notifyName || 'Cliente WA',
-          telefono: phoneNumber,
-          estado: 'Agendada'
-        };
-        cfg.citas.push(newCita);
-        saveConfig(cfg);
-        botReply += '\n\n✅ ¡Tu cita ha sido agendada con éxito en nuestro sistema!';
-        // Notificar al barbero
-        try {
-          const barberoCfg = (cfg.barberos || []).find(b => b.nombre === actionData.barbero);
-          if (barberoCfg && barberoCfg.telefono && botStatus === 'CONNECTED') {
-            const telBarbero = barberoCfg.telefono.replace(/\D/g, '') + '@c.us';
-            const msgB = `✂️ *Nueva Cita via WhatsApp*\n\n` +
-              `👤 Cliente: *${newCita.cliente}*\n` +
-              `📞 Teléfono: *${phoneNumber}*\n` +
-              `🗓️ Fecha: *${actionData.fecha} ${actionData.hora}*\n` +
-              `✨ Servicio: *${actionData.servicio}*`;
-            lastBotReply[telBarbero] = msgB;
-            waclient.sendMessage(telBarbero, msgB).catch(() => {});
-          }
-        } catch(notifErr) { console.error('Error notif barbero:', notifErr); }
+        
+        const pendingForPhone = (cfg.citas || []).filter(c => c.telefono === phoneNumber && (c.estado === 'Agendada' || c.estado === 'Pendiente'));
+        
+        if (pendingForPhone.length >= 3) {
+          botReply += '\n\n⚠️ Tienes el máximo de citas pendientes permitidas (3). Por favor, asiste o cancela tus citas actuales antes de agendar una nueva.';
+        } else {
+          const newCita = {
+            id: Date.now(),
+            barbero: actionData.barbero,
+            servicio: actionData.servicio,
+            fecha: actionData.fecha + ' ' + actionData.hora,
+            cliente: dbClient.nombre || msg._data?.notifyName || 'Cliente WA',
+            telefono: phoneNumber,
+            estado: 'Agendada'
+          };
+          cfg.citas.push(newCita);
+          saveConfig(cfg);
+          botReply += '\n\n✅ ¡Tu cita ha sido agendada con éxito en nuestro sistema!';
+
+          // Notificar al barbero
+          try {
+            const barberoCfg = (cfg.barberos || []).find(b => b.nombre === actionData.barbero);
+            if (barberoCfg && barberoCfg.telefono && botStatus === 'CONNECTED') {
+              const telBarbero = barberoCfg.telefono.replace(/\D/g, '') + '@c.us';
+              const msgB = `✂️ *Nueva Cita via WhatsApp*\n\n` +
+                `👤 Cliente: *${newCita.cliente}*\n` +
+                `📞 Teléfono: *${phoneNumber}*\n` +
+                `🗓️ Fecha: *${actionData.fecha} ${actionData.hora}*\n` +
+                `✨ Servicio: *${actionData.servicio}*`;
+              lastBotReply[telBarbero] = msgB;
+              waclient.sendMessage(telBarbero, msgB).catch(() => {});
+            }
+          } catch(notifErr) { console.error('Error notif barbero:', notifErr); }
+        }
       } catch (err) {
         console.error('Error procesando agenda:', err);
       }
