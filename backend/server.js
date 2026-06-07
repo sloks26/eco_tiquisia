@@ -205,7 +205,8 @@ app.post('/api/citas', (req, res) => {
         `🗓️ Fecha: *${nueva.fecha}*\n` +
         `✨ Servicio: *${nueva.servicio}*\n\n` +
         `📌 Recuerda confirmar la cita en el dashboard.`;
-      waclient.sendMessage(telBarbero, msgBarbero).then(m => { if(m && m.id) botSentMessages.add(m.id._serialized); }).catch(e => console.error('Error notif barbero:', e));
+      lastBotReply[telBarbero] = msgBarbero;
+      waclient.sendMessage(telBarbero, msgBarbero).catch(e => console.error('Error notif barbero:', e));
     }
   } catch(e) { console.error('Error en notificación barbero:', e); }
 });
@@ -539,11 +540,12 @@ waclient.on('disconnected', (reason) => {
 
 // Human handoff: Silenciar al bot si el admin responde manualmente desde su teléfono/WhatsApp Web
 const mutedChats = {};
-const botSentMessages = new Set();
+const lastBotReply = {};
+
 waclient.on('message_create', async msg => {
   if (msg.fromMe) {
-    if (botSentMessages.has(msg.id._serialized)) {
-      botSentMessages.delete(msg.id._serialized);
+    if (lastBotReply[msg.to] && lastBotReply[msg.to].trim() === msg.body.trim()) {
+      lastBotReply[msg.to] = null;
       return; // Mensaje enviado por el bot, ignorar
     }
     // El administrador respondió manualmente, silenciamos al bot para este chat por 1 hora
@@ -684,7 +686,8 @@ waclient.on('message', async msg => {
               `📞 Teléfono: *${phoneNumber}*\n` +
               `🗓️ Fecha: *${actionData.fecha} ${actionData.hora}*\n` +
               `✨ Servicio: *${actionData.servicio}*`;
-            waclient.sendMessage(telBarbero, msgB).then(m => { if(m && m.id) botSentMessages.add(m.id._serialized); }).catch(() => {});
+            lastBotReply[telBarbero] = msgB;
+            waclient.sendMessage(telBarbero, msgB).catch(() => {});
           }
         } catch(notifErr) { console.error('Error notif barbero:', notifErr); }
       } catch (err) {
@@ -693,10 +696,8 @@ waclient.on('message', async msg => {
     }
 
     userConversations[from].push({ role: 'assistant', content: botReply });
-    const sentMsg = await waclient.sendMessage(from, botReply);
-    if (sentMsg && sentMsg.id && sentMsg.id._serialized) {
-      botSentMessages.add(sentMsg.id._serialized);
-    }
+    lastBotReply[from] = botReply;
+    await waclient.sendMessage(from, botReply);
   } catch (error) {
     console.error('Error al procesar mensaje:', error);
   }
@@ -736,8 +737,8 @@ setInterval(async () => {
         `🗓️ Fecha: *${cita.fecha}*\n` +
         `✨ Servicio: *${cita.servicio}*\n\n` +
         `📌 Si necesitas reprogramar, escríbenos.`;
-      const sentRem = await waclient.sendMessage(telefono, msgRecordatorio);
-      if (sentRem && sentRem.id) botSentMessages.add(sentRem.id._serialized);
+      lastBotReply[telefono] = msgRecordatorio;
+      await waclient.sendMessage(telefono, msgRecordatorio);
       cfg.citas = cfg.citas.map(c => String(c.id) === String(cita.id) ? { ...c, recordatorioEnviado: true } : c);
       saveConfig(cfg);
       console.log(`📅 Recordatorio enviado a ${cita.cliente} para cita del ${cita.fecha}`);
