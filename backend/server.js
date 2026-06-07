@@ -142,10 +142,11 @@ app.post('/api/hero', upload.single('hero'), (req, res) => {
   res.json({ success: true, url: cfg.hero_file });
 });
 
-// Nombre del negocio
-app.put('/api/config/nombre', (req, res) => {
+// Settings generales (Nombre, Horarios)
+app.put('/api/config/settings', (req, res) => {
   const cfg = readConfig();
-  cfg.nombre_negocio = req.body.nombre;
+  if (req.body.nombre) cfg.nombre_negocio = req.body.nombre;
+  if (req.body.horarios) cfg.horarios = req.body.horarios;
   saveConfig(cfg);
   res.json({ success: true });
 });
@@ -209,11 +210,35 @@ app.post('/api/citas', (req, res) => {
   } catch(e) { console.error('Error en notificación barbero:', e); }
 });
 
+// Función auxiliar para generar slots dinámicos
+const generateSlots = (horarios) => {
+  const startStr = (horarios && horarios.apertura) || '09:00 AM';
+  const endStr = (horarios && horarios.cierre) || '08:00 PM';
+  const parseHour = (str) => {
+    let [time, period] = str.split(' ');
+    let [h, m] = time.split(':').map(Number);
+    if (period === 'PM' && h !== 12) h += 12;
+    if (period === 'AM' && h === 12) h = 0;
+    return h * 60 + m;
+  };
+  const startMin = parseHour(startStr);
+  const endMin = parseHour(endStr);
+  const slots = [];
+  for (let m = startMin; m <= endMin; m += 30) {
+    let hh = Math.floor(m / 60);
+    let mm = m % 60;
+    let period = hh >= 12 ? 'PM' : 'AM';
+    let dHH = hh > 12 ? hh - 12 : hh === 0 ? 12 : hh;
+    slots.push(`${String(dHH).padStart(2,'0')}:${String(mm).padStart(2,'0')} ${period}`);
+  }
+  return slots;
+};
+
 // Endpoint de disponibilidad para el frontend de reservas
 app.get('/api/disponibilidad', (req, res) => {
-  const ALL_SLOTS = ['09:00 AM','09:30 AM','10:00 AM','10:30 AM','11:00 AM','11:30 AM',
-    '12:00 PM','12:30 PM','01:00 PM','01:30 PM','02:00 PM','02:30 PM','03:00 PM','03:30 PM',
-    '04:00 PM','04:30 PM','05:00 PM','05:30 PM','06:00 PM','06:30 PM','07:00 PM','07:30 PM','08:00 PM'];
+  const cfg = readConfig();
+  const ALL_SLOTS = generateSlots(cfg.horarios);
+  
   const slotToMinutes = (slot) => {
     const [time, period] = slot.split(' ');
     let [h, m] = time.split(':').map(Number);
@@ -221,7 +246,6 @@ app.get('/api/disponibilidad', (req, res) => {
     if (period === 'AM' && h === 12) h = 0;
     return h * 60 + m;
   };
-  const cfg = readConfig();
   const { barbero, fecha } = req.query;
   if (!barbero || !fecha) return res.json({ slots: ALL_SLOTS });
 
@@ -567,16 +591,16 @@ waclient.on('message', async msg => {
     const serviciosInfo = (cfg.servicios||[]).map(s => s.nombre + ' (₡' + s.precio + ')').join(', ');
     
     // Calcular disponibilidad REAL por barbero para hoy y mañana
-    const ALL_SLOTS = ['09:00 AM','09:30 AM','10:00 AM','10:30 AM','11:00 AM','11:30 AM',
-      '12:00 PM','12:30 PM','01:00 PM','01:30 PM','02:00 PM','02:30 PM','03:00 PM','03:30 PM',
-      '04:00 PM','04:30 PM','05:00 PM','05:30 PM','06:00 PM','06:30 PM','07:00 PM','07:30 PM','08:00 PM'];
+    const ALL_SLOTS = generateSlots(cfg.horarios);
     
     const nowCR = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Costa_Rica' }));
     const todayStr = nowCR.toISOString().split('T')[0];
     const tomorrowDate = new Date(nowCR); tomorrowDate.setDate(tomorrowDate.getDate() + 1);
     const tomorrowStr = tomorrowDate.toISOString().split('T')[0];
-    const isSundayToday = nowCR.getDay() === 0;
-    const isSundayTomorrow = tomorrowDate.getDay() === 0;
+    
+    const cerrarDomingos = cfg.horarios ? (cfg.horarios.cerrarDomingos !== false) : true;
+    const isSundayToday = cerrarDomingos && nowCR.getDay() === 0;
+    const isSundayTomorrow = cerrarDomingos && tomorrowDate.getDay() === 0;
     
     const slotToMinutes = (slot) => {
       const [time, period] = slot.split(' ');

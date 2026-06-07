@@ -3,19 +3,35 @@ import { API } from '../api';
 
 export default function Configuracion({ showToast }) {
   const [nombre, setNombre] = useState('');
+  const [horaApertura, setHoraApertura] = useState('09:00 AM');
+  const [horaCierre, setHoraCierre] = useState('08:00 PM');
+  const [cerrarDomingos, setCerrarDomingos] = useState(true);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    fetch(`${API}/api/config`).then(r => r.json()).then(d => setNombre(d.nombre_negocio || 'Don Cornejo Atelier')).catch(() => {});
+    fetch(`${API}/api/config`).then(r => r.json()).then(d => {
+      setNombre(d.nombre_negocio || 'Don Cornejo Atelier');
+      if (d.horarios) {
+        setHoraApertura(d.horarios.apertura || '09:00 AM');
+        setHoraCierre(d.horarios.cierre || '08:00 PM');
+        setCerrarDomingos(d.horarios.cerrarDomingos !== false); // default true
+      }
+    }).catch(() => {});
   }, []);
 
   const guardar = async () => {
     if (!nombre.trim()) return showToast('El nombre no puede estar vacío');
     setLoading(true);
-    await fetch(`${API}/api/config/nombre`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre }) });
+    await fetch(`${API}/api/config/settings`, { 
+      method: 'PUT', 
+      headers: { 'Content-Type': 'application/json' }, 
+      body: JSON.stringify({ nombre, horarios: { apertura: horaApertura, cierre: horaCierre, cerrarDomingos } }) 
+    });
     setLoading(false);
-    showToast('Nombre del negocio actualizado correctamente');
+    showToast('Configuración actualizada correctamente');
   };
+
+  const slotOptions = ['05:00 AM','06:00 AM','07:00 AM','08:00 AM','09:00 AM','10:00 AM','11:00 AM','12:00 PM','01:00 PM','02:00 PM','03:00 PM','04:00 PM','05:00 PM','06:00 PM','07:00 PM','08:00 PM','09:00 PM','10:00 PM'];
 
   return (
     <div className="animate-fade-in" style={{ maxWidth: '600px' }}>
@@ -28,6 +44,28 @@ export default function Configuracion({ showToast }) {
           onChange={(e) => setNombre(e.target.value)}
           style={{ width: '100%', background: 'transparent', border: '1px solid var(--border)', color: '#fff', padding: '14px', marginBottom: '24px', outline: 'none', borderRadius: '4px', fontSize: '1.1rem' }}
         />
+        
+        <h4 style={{ color: '#fff', fontSize: '1.1rem', marginBottom: '16px', borderBottom: '1px solid var(--border)', paddingBottom: '8px' }}>Horario de Atención</h4>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.7rem', color: 'var(--gold)', letterSpacing: '0.1em', marginBottom: '10px' }}>HORA DE APERTURA</label>
+            <select value={horaApertura} onChange={e => setHoraApertura(e.target.value)} className="form-input">
+              {slotOptions.map(h => <option key={`o_${h}`} value={h}>{h}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.7rem', color: 'var(--gold)', letterSpacing: '0.1em', marginBottom: '10px' }}>HORA DE CIERRE</label>
+            <select value={horaCierre} onChange={e => setHoraCierre(e.target.value)} className="form-input">
+              {slotOptions.map(h => <option key={`c_${h}`} value={h}>{h}</option>)}
+            </select>
+          </div>
+        </div>
+        
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '32px' }}>
+          <input type="checkbox" id="domingos" checked={cerrarDomingos} onChange={e => setCerrarDomingos(e.target.checked)} style={{ width: '18px', height: '18px' }} />
+          <label htmlFor="domingos" style={{ color: '#fff', cursor: 'pointer' }}>Cerrar los Domingos</label>
+        </div>
+
         <button onClick={guardar} disabled={loading} className="btn btn-gold" style={{ width: '100%', padding: '14px', fontSize: '0.85rem' }}>
           {loading ? 'Guardando...' : 'Guardar Configuración'}
         </button>

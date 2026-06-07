@@ -546,6 +546,8 @@ function BarberosList({ showToast }) {
                 <option value="Lourdes">Sede Lourdes</option>
                 <option value="Vargas Araya">Sede Vargas Araya</option>
               </select>
+              <label style={{ fontSize: '0.7rem', color: 'var(--gold)', letterSpacing: '0.1em' }}>TELÉFONO (WhatsApp)</label>
+              <input value={b.telefono || ''} onChange={e => setBarberos(p => p.map(x => x.id === b.id ? {...x, telefono: e.target.value} : x))} placeholder="ej: 88888888" style={{ width: '100%', background: 'transparent', border: '1px solid var(--border)', color: '#fff', padding: '10px', outline: 'none', borderRadius: '4px', marginBottom: '12px', fontSize: '0.95rem' }} />
               <label style={{ fontSize: '0.7rem', color: 'var(--gold)', letterSpacing: '0.1em' }}>RESEÑA / DESCRIPCIÓN</label>
               <textarea value={b.descripcion || ''} onChange={e => setBarberos(p => p.map(x => x.id === b.id ? {...x, descripcion: e.target.value} : x))} rows={3} style={{ width: '100%', background: 'transparent', border: '1px solid var(--border)', color: '#fff', padding: '10px', outline: 'none', borderRadius: '4px', marginBottom: '12px', fontSize: '0.9rem', resize: 'vertical' }} />
               <div style={{ display: 'flex', gap: '8px' }}>

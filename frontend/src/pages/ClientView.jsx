@@ -47,6 +47,7 @@ export default function ClientView() {
     nosotrosTitulo: 'Más que una barbería, un club de caballeros.',
     nosotrosTexto: 'En Don Cornejo, cada detalle está pensado para ofrecerte la máxima calidad, desde el momento en que cruzas la puerta hasta que te miras al espejo con tu nuevo look.'
   });
+  const [cerrarDomingos, setCerrarDomingos] = useState(true);
 
   useEffect(() => {
     // Cargar configuración del servidor para hero, barberos, etc.
@@ -54,6 +55,7 @@ export default function ClientView() {
       setHeroMedia(data.hero_file || null);
       if (data.textos) setTextos(p => ({ ...p, ...data.textos }));
       if (data.boutique) setBoutique(data.boutique);
+      if (data.horarios) setCerrarDomingos(data.horarios.cerrarDomingos !== false);
     }).catch(() => setHeroMedia(null));
     fetch(`${API}/api/barberos`).then(r => r.json()).then(data => { if(data?.length) setBarberos(data.map(b => ({ ...b, imagen: b.imagen ? (b.imagen.startsWith('/uploads') ? window.location.origin + b.imagen : b.imagen) : 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=600&q=80' }))); }).catch(() => {});
     fetch(`${API}/api/servicios`).then(r => r.json()).then(data => { if(data?.length) setServicios(data); }).catch(() => {});
@@ -84,7 +86,7 @@ export default function ClientView() {
       const date = new Date(year, month, d);
       if (date.getMonth() !== month) break;
       if (date < today) { checks[`${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`] = 'pasado'; continue; }
-      if (date.getDay() === 0) { checks[`${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`] = 'cerrado'; continue; }
+      if (cerrarDomingos && date.getDay() === 0) { checks[`${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`] = 'cerrado'; continue; }
       const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
       promises.push(
         fetch(`${API}/api/disponibilidad?barbero=${encodeURIComponent(cita.barbero)}&fecha=${dateStr}`)
@@ -92,7 +94,7 @@ export default function ClientView() {
       );
     }
     Promise.all(promises).then(() => setDiasOcupados({ ...checks }));
-  }, [cita.barbero, calendarMonth, step]);
+  }, [cita.barbero, calendarMonth, step, cerrarDomingos]);
 
   // Cuando cambia la fecha seleccionada, cargar horas disponibles
   useEffect(() => {
@@ -224,7 +226,7 @@ export default function ClientView() {
                             const estado = diasOcupados[dateStr];
                             const isSelected = cita.fecha === dateStr;
                             const isPast = dateObj < today;
-                            const isSunday = dateObj.getDay() === 0;
+                            const isSunday = cerrarDomingos && dateObj.getDay() === 0;
                             const isFull = estado === 'lleno';
                             const isDisabled = isPast || isSunday || isFull;
                             return (
