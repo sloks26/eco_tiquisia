@@ -222,8 +222,8 @@ app.post('/api/citas', (req, res) => {
   
   // Limitar por número de teléfono
   const pendingByPhone = (cfg.citas || []).filter(c => c.telefono === req.body.telefono && (c.estado === 'Agendada' || c.estado === 'Pendiente'));
-  if (pendingByPhone.length >= 3) {
-    return res.status(403).json({ error: 'Este número ya tiene el máximo de citas pendientes (3). Comuníquese al WhatsApp.' });
+  if (pendingByPhone.length >= 2) {
+    return res.status(403).json({ error: 'Este número ya tiene el máximo de citas pendientes (2). Comuníquese al WhatsApp.' });
   }
 
   webRateLimits[ip].push(now);
@@ -704,8 +704,8 @@ waclient.on('message', async msg => {
         
         const pendingForPhone = (cfg.citas || []).filter(c => c.telefono === phoneNumber && (c.estado === 'Agendada' || c.estado === 'Pendiente'));
         
-        if (pendingForPhone.length >= 3) {
-          botReply += '\n\n⚠️ Tienes el máximo de citas pendientes permitidas (3). Por favor, asiste o cancela tus citas actuales antes de agendar una nueva.';
+        if (pendingForPhone.length >= 2) {
+          botReply += '\n\n⚠️ Tienes el máximo de citas pendientes permitidas (2). Por favor, asiste o cancela tus citas actuales antes de agendar una nueva.';
         } else {
           const newCita = {
             id: Date.now(),
