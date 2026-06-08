@@ -639,16 +639,6 @@ waclient.on('message', async msg => {
     const nowCR = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Costa_Rica' }));
     const todayStr = nowCR.toISOString().split('T')[0];
     const isTodaySunday = nowCR.getDay() === 0;
-    const ALL_SLOTS_TODAY = generateSlots(cfg.horarios, isTodaySunday);
-
-    const tomorrowDate = new Date(nowCR); tomorrowDate.setDate(tomorrowDate.getDate() + 1);
-    const tomorrowStr = tomorrowDate.toISOString().split('T')[0];
-    const isTomorrowSunday = tomorrowDate.getDay() === 0;
-    const ALL_SLOTS_TOMORROW = generateSlots(cfg.horarios, isTomorrowSunday);
-    
-    const cerrarDomingos = cfg.horarios ? (cfg.horarios.cerrarDomingos !== false) : true;
-    const isTodayClosed = cerrarDomingos && isTodaySunday;
-    const isTomorrowClosed = cerrarDomingos && isTomorrowSunday;
     
     const slotToMinutes = (slot) => {
       let time = slot, period = '';
@@ -658,7 +648,15 @@ waclient.on('message', async msg => {
       if (period === 'AM' && h === 12) h = 0;
       return h * 60 + m;
     };
+    
     const nowMinutes = nowCR.getHours() * 60 + nowCR.getMinutes();
+    const formatTime = (m) => {
+       const hh = Math.floor(m/60);
+       const ampm = hh >= 12 ? 'PM' : 'AM';
+       const h12 = hh % 12 || 12;
+       return `${h12.toString().padStart(2,'0')}:${(m%60).toString().padStart(2,'0')} ${ampm}`;
+    };
+    const currentTimeStr = formatTime(nowMinutes);
     
     const getDuration = (servicioNombre) => {
       const serv = (cfg.servicios||[]).find(s => s.nombre === servicioNombre);
@@ -667,47 +665,41 @@ waclient.on('message', async msg => {
       return isNaN(mins) ? 30 : mins;
     };
 
+    const futureCitas = (cfg.citas || []).filter(c => c.fecha && c.fecha >= todayStr && c.estado !== 'Cancelada');
+
     let disponibilidadPorBarbero = '';
     for (const b of (cfg.barberos || [])) {
-      const mapOcupadas = (dateStr) => {
-        return (cfg.citas||[])
-          .filter(c => c.barbero === b.nombre && c.fecha && c.fecha.startsWith(dateStr) && c.estado !== 'Cancelada')
-          .map(c => {
-             const timeStr = c.fecha.substring(11).trim();
-             const startM = slotToMinutes(timeStr);
-             const dur = getDuration(c.servicio);
-             return { start: startM, end: startM + dur };
-          });
-      };
-      
-      const ocupadasHoy = mapOcupadas(todayStr);
-      const ocupadasManana = mapOcupadas(tomorrowStr);
-      
-      const isSlotFree = (s, ocupadas) => {
-         const sMin = slotToMinutes(s);
-         return !ocupadas.some(o => sMin >= o.start && sMin < o.end);
-      };
-      
-      const ocupadasHoyText = ocupadasHoy.length > 0 
-        ? ocupadasHoy.map(o => `${Math.floor(o.start/60).toString().padStart(2,'0')}:${(o.start%60).toString().padStart(2,'0')} a ${Math.floor(o.end/60).toString().padStart(2,'0')}:${(o.end%60).toString().padStart(2,'0')}`).join(', ')
-        : 'Ninguna (todo libre)';
-      const ocupadasMananaText = ocupadasManana.length > 0 
-        ? ocupadasManana.map(o => `${Math.floor(o.start/60).toString().padStart(2,'0')}:${(o.start%60).toString().padStart(2,'0')} a ${Math.floor(o.end/60).toString().padStart(2,'0')}:${(o.end%60).toString().padStart(2,'0')}`).join(', ')
-        : 'Ninguna (todo libre)';
-
-      disponibilidadPorBarbero += `\nBarbero ${b.nombre} (${b.especialidad}) - Sede: ${b.sede || 'Sabanilla'}:`;
-      disponibilidadPorBarbero += `\n  - Hoy (${todayStr}): ${isTodayClosed ? 'CERRADO (domingo)' : 'Ocupado en estos horarios: ' + ocupadasHoyText + '. (El resto del día está libre desde apertura hasta cierre). '}`;
-      disponibilidadPorBarbero += `\n  - Mañana (${tomorrowStr}): ${isTomorrowClosed ? 'CERRADO (domingo)' : 'Ocupado en estos horarios: ' + ocupadasMananaText + '. (El resto del día está libre desde apertura hasta cierre). '}`;
+       const bCitas = futureCitas.filter(c => c.barbero === b.nombre);
+       const ocupadasPorFecha = {};
+       bCitas.forEach(c => {
+          const dateStr = c.fecha.split(' ')[0];
+          const timeStr = c.fecha.substring(11).trim();
+          const startM = slotToMinutes(timeStr);
+          const dur = getDuration(c.servicio);
+          const endM = startM + dur;
+          
+          if (!ocupadasPorFecha[dateStr]) ocupadasPorFecha[dateStr] = [];
+          ocupadasPorFecha[dateStr].push(`${formatTime(startM)} a ${formatTime(endM)}`);
+       });
+       
+       let ocupadasText = '';
+       for (const [date, ranges] of Object.entries(ocupadasPorFecha)) {
+          ocupadasText += `[${date}: ${ranges.join(', ')}] `;
+       }
+       if (!ocupadasText) ocupadasText = 'Ninguna cita futura agendada (agenda completamente libre)';
+       
+       disponibilidadPorBarbero += `\n- Barbero ${b.nombre} (${b.especialidad}) | Sede: ${b.sede || 'Sabanilla'} | Citas ocupadas: ${ocupadasText}`;
     }
-    
-    const startStr = (isTodaySunday && cfg.horarios && cfg.horarios.aperturaDomingo) ? cfg.horarios.aperturaDomingo : ((cfg.horarios && cfg.horarios.apertura) || '09:00 AM');
-    const endStr = (isTodaySunday && cfg.horarios && cfg.horarios.cierreDomingo) ? cfg.horarios.cierreDomingo : ((cfg.horarios && cfg.horarios.cierre) || '08:00 PM');
-    const tomorrowStartStr = (isTomorrowSunday && cfg.horarios && cfg.horarios.aperturaDomingo) ? cfg.horarios.aperturaDomingo : ((cfg.horarios && cfg.horarios.apertura) || '09:00 AM');
-    const tomorrowEndStr = (isTomorrowSunday && cfg.horarios && cfg.horarios.cierreDomingo) ? cfg.horarios.cierreDomingo : ((cfg.horarios && cfg.horarios.cierre) || '08:00 PM');
 
-    contextPrompt += `\n\nHORARIO DE LA BARBERÍA:\n- Hoy: ${isTodayClosed ? 'CERRADO' : startStr + ' a ' + endStr}\n- Mañana: ${isTomorrowClosed ? 'CERRADO' : tomorrowStartStr + ' a ' + tomorrowEndStr}`;
+    const startReg = (cfg.horarios && cfg.horarios.apertura) || '09:00 AM';
+    const endReg = (cfg.horarios && cfg.horarios.cierre) || '08:00 PM';
+    const startDom = (cfg.horarios && cfg.horarios.aperturaDomingo) || startReg;
+    const endDom = (cfg.horarios && cfg.horarios.cierreDomingo) || endReg;
+    const cerrarDomingos = cfg.horarios ? (cfg.horarios.cerrarDomingos !== false) : true;
 
-    contextPrompt += `\n\nINFORMACION EXACTA DEL SISTEMA (usa SOLO estos datos calculados):\n- Servicios: ${serviciosInfo}\n- Disponibilidad verificada por barbero:${disponibilidadPorBarbero}\n\nPara ofrecer horarios, usa el Horario de la Barbería y RESTA los rangos de horas ocupadas. Además, considera la duración del servicio que pide el cliente (está entre paréntesis en Servicios) para ver si cabe antes del próximo espacio ocupado. Si no pide un servicio específico aún, asume 30 min.`;
+    contextPrompt += `\n\nHORARIO GENERAL DE LA BARBERÍA:\n- Lunes a Sábado: ${startReg} a ${endReg}\n- Domingos: ${cerrarDomingos ? 'CERRADO' : startDom + ' a ' + endDom}`;
+
+    contextPrompt += `\n\nINFORMACION EXACTA DEL SISTEMA:\n- Fecha de Hoy: ${todayStr} (${isTodaySunday ? 'Domingo' : 'Día de semana'})\n- Hora Actual Local: ${currentTimeStr} (Si el cliente pide cita para hoy, OBLIGATORIO ofrece solo horas posteriores a esta)\n- Servicios: ${serviciosInfo}\n- Citas Ocupadas por Barbero (a partir de hoy ${todayStr}):${disponibilidadPorBarbero}\n\nREGLA ESTRICTA DE HORARIOS: Para saber qué horas ofrecer en un día específico (hoy, mañana, el 20 de junio, etc.), debes calcular qué día de la semana es (para saber si abrimos o si es domingo cerrado). Luego toma nuestro Horario General y RÉSTALE los rangos de 'Citas ocupadas' que tenga ese barbero en esa fecha exacta. Si un día no aparece en 'Citas ocupadas', significa que TODO el día está libre. Considera la duración del servicio para que no choque con la siguiente cita.`;
 
     if (!userConversations[from]) userConversations[from] = [{ role: 'system', content: contextPrompt }];
     else userConversations[from][0].content = contextPrompt;
