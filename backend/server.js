@@ -577,13 +577,17 @@ waclient.on('disconnected', (reason) => {
 
 // Human handoff: Silenciar al bot si el admin responde manualmente desde su teléfono/WhatsApp Web
 const mutedChats = {};
-const lastBotReply = {};
+const lastBotReplies = {};
+const isProcessing = {};
 
 waclient.on('message_create', async msg => {
   if (msg.fromMe) {
-    if (lastBotReply[msg.to] && lastBotReply[msg.to].trim() === msg.body.trim()) {
-      lastBotReply[msg.to] = null;
-      return; // Mensaje enviado por el bot, ignorar
+    if (lastBotReplies[msg.to]) {
+      const idx = lastBotReplies[msg.to].indexOf(msg.body.trim());
+      if (idx !== -1) {
+        lastBotReplies[msg.to].splice(idx, 1);
+        return; // Mensaje enviado por el bot, ignorar
+      }
     }
     // El administrador respondió manualmente, silenciamos al bot para este chat por 1 hora
     mutedChats[msg.to] = Date.now();
@@ -601,6 +605,9 @@ waclient.on('message', async msg => {
   if (mutedChats[from] && (Date.now() - mutedChats[from] < 3600000)) {
      return;
   }
+  
+  if (isProcessing[from]) return; // Evitar spam / peticiones concurrentes
+  isProcessing[from] = true;
   
   // Extraer número real (para @lid devices, usamos contact.number)
   let phoneNumber = from.replace('@c.us', '').replace('@lid', '');
@@ -749,7 +756,8 @@ waclient.on('message', async msg => {
                 `📞 Teléfono: *${phoneNumber}*\n` +
                 `🗓️ Fecha: *${actionData.fecha} ${actionData.hora}*\n` +
                 `✨ Servicio: *${actionData.servicio}*`;
-              lastBotReply[telBarbero] = msgB;
+              if (!lastBotReplies[telBarbero]) lastBotReplies[telBarbero] = [];
+              lastBotReplies[telBarbero].push(msgB.trim());
               waclient.sendMessage(telBarbero, msgB).catch(() => {});
             }
           } catch(notifErr) { console.error('Error notif barbero:', notifErr); }
@@ -760,10 +768,13 @@ waclient.on('message', async msg => {
     }
 
     userConversations[from].push({ role: 'assistant', content: botReply });
-    lastBotReply[from] = botReply;
+    if (!lastBotReplies[from]) lastBotReplies[from] = [];
+    lastBotReplies[from].push(botReply.trim());
     await waclient.sendMessage(from, botReply);
   } catch (error) {
     console.error('Error al procesar mensaje:', error);
+  } finally {
+    isProcessing[from] = false;
   }
 });
 
