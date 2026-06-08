@@ -533,8 +533,8 @@ Reglas importantes:
 4. Si un cliente ya eligió una hora específica (ej. 10:00 AM) y luego escoge un barbero que SÍ tiene campos pero NO a esa hora exacta, NO le digas que "no tiene disponibilidad para todo el día". Explícale que a esa hora exacta está ocupado y OFRÉCELE los horarios más cercanos que ese barbero SÍ tenga, o pregúntale si prefiere mantener la hora pero con otro barbero.
 5. OBLIGATORIO: Para agendar necesitas saber exactamente: Nombre Completo, Número de Teléfono (pregúntaselo explícitamente al cliente), Barbero, Servicio, Fecha y Hora. Pídeselos de manera conversacional y en orden (por ejemplo, puedes pedir primero el nombre, teléfono y barbero, y luego ofrecer los horarios) para no abrumar al cliente.
 6. MUY IMPORTANTE: Si el cliente elige, menciona o pregunta por la sede de "Sabanilla", NO le agendes la cita tú. Dile amablemente que para agendar en Sabanilla debe comunicarse directamente a este número: https://wa.me/50660710902 y no ofrezcas más horarios para esa sede.
-7. Cuando el cliente confirme la cita y tengas TODOS los datos (incluyendo su número de teléfono), debes generar un JSON al final de tu mensaje con el formato:
-{"accion": "agendar", "barbero": "NombreBarbero", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM", "telefono": "NumeroDeTelefono"}
+7. Cuando el cliente confirme la cita y tengas TODOS los datos (incluyendo su nombre real completo y número de teléfono), debes generar un JSON al final de tu mensaje con el formato exacto:
+{"accion": "agendar", "cliente": "NombreCompletoReal", "barbero": "NombreBarbero", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM", "telefono": "NumeroDeTelefono"}
 8. REGLA DE DESPEDIDA: Si el cliente simplemente agradece o se despide (por ejemplo dice "listo, muy amables", "gracias", "ok"), no intentes sacarle más plática. Solo respóndele: "Con mucho gusto, lo que necesites estamos para servirles."
 (Solo pon el JSON cuando el cliente ya haya decidido todo y confirmado).
 `;
@@ -731,7 +731,7 @@ waclient.on('message', async msg => {
             barbero: actionData.barbero,
             servicio: actionData.servicio,
             fecha: actionData.fecha + ' ' + actionData.hora,
-            cliente: dbClient.nombre || msg._data?.notifyName || 'Cliente WA',
+            cliente: actionData.cliente || dbClient.nombre || msg._data?.notifyName || 'Cliente WA',
             telefono: actionData.telefono || phoneNumber,
             estado: 'Agendada'
           };

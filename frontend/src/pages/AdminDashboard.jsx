@@ -421,8 +421,13 @@ function AdminDashboard() {
                       <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
                         <td style={{ padding: '14px 16px', color: '#fff' }}>{c.fecha}</td>
                         <td style={{ padding: '14px 16px', color: '#fff' }}>
-                          {c.cliente}
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{c.telefono}</div>
+                          <strong style={{ display: 'block', marginBottom: '4px' }}>{c.cliente}</strong>
+                          <a href={`https://wa.me/${(c.telefono || '').replace(/\D/g, '')}`} target="_blank" rel="noreferrer" style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '4px', transition: 'color 0.2s' }} onMouseOver={e => e.currentTarget.style.color = '#25D366'} onMouseOut={e => e.currentTarget.style.color = 'var(--text-muted)'}>
+                            <svg viewBox="0 0 32 32" width="14" height="14" fill="currentColor">
+                              <path d="M16 2a13 13 0 0 0-11 19.8l-1.9 5.8 6-1.9A13 13 0 1 0 16 2zm0 24a11 11 0 0 1-5.6-1.5l-4 1.3 1.3-3.8A11 11 0 1 1 16 26zm6-8c-.3-.2-2-.9-2.2-1-.3-.1-.4-.2-.6.1-.2.3-.9 1-1 1.3-.2.2-.4.3-.7.1-.3-.2-1.4-.5-2.6-1.6-1-1-1.6-2-1.8-2.3-.2-.3 0-.5.2-.6.2-.2.3-.3.5-.5.2-.2.2-.3.3-.5.1-.2.1-.4 0-.5-.1-.2-1-2.5-1.4-3.4-.3-.9-.7-.8-1-.8h-.8c-.3 0-.8.1-1.2.6-.4.5-1.6 1.5-1.6 3.7s1.6 4.3 1.8 4.6c.2.3 3.1 4.8 7.6 6.7.7.3 1.4.5 2 .7 1 .3 1.8.3 2.5.2 1-.2 2-.9 2.3-1.8.3-1 .3-1.8.2-2-.2-.2-.6-.3-.9-.5z"/>
+                            </svg>
+                            {c.telefono}
+                          </a>
                         </td>
                         <td style={{ padding: '14px 16px', color: '#fff' }}>{c.servicio}</td>
                         <td style={{ padding: '14px 16px', color: '#fff' }}>{c.barbero}</td>
