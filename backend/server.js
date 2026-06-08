@@ -688,19 +688,26 @@ waclient.on('message', async msg => {
          return !ocupadas.some(o => sMin >= o.start && sMin < o.end);
       };
       
-      const disponiblesHoy = isTodayClosed ? [] : ALL_SLOTS_TODAY.filter(s => 
-        slotToMinutes(s) > nowMinutes + 30 && isSlotFree(s, ocupadasHoy)
-      );
-      const disponiblesManana = isTomorrowClosed ? [] : ALL_SLOTS_TOMORROW.filter(s =>
-        isSlotFree(s, ocupadasManana)
-      );
-      
+      const ocupadasHoyText = ocupadasHoy.length > 0 
+        ? ocupadasHoy.map(o => `${Math.floor(o.start/60).toString().padStart(2,'0')}:${(o.start%60).toString().padStart(2,'0')} a ${Math.floor(o.end/60).toString().padStart(2,'0')}:${(o.end%60).toString().padStart(2,'0')}`).join(', ')
+        : 'Ninguna (todo libre)';
+      const ocupadasMananaText = ocupadasManana.length > 0 
+        ? ocupadasManana.map(o => `${Math.floor(o.start/60).toString().padStart(2,'0')}:${(o.start%60).toString().padStart(2,'0')} a ${Math.floor(o.end/60).toString().padStart(2,'0')}:${(o.end%60).toString().padStart(2,'0')}`).join(', ')
+        : 'Ninguna (todo libre)';
+
       disponibilidadPorBarbero += `\nBarbero ${b.nombre} (${b.especialidad}) - Sede: ${b.sede || 'Sabanilla'}:`;
-      disponibilidadPorBarbero += `\n  - Hoy (${todayStr}): ${disponiblesHoy.length > 0 ? disponiblesHoy.join(', ') : (isTodayClosed ? 'CERRADO (domingo)' : 'SIN DISPONIBILIDAD para hoy')}`;
-      disponibilidadPorBarbero += `\n  - Manana (${tomorrowStr}): ${disponiblesManana.length > 0 ? disponiblesManana.join(', ') : (isTomorrowClosed ? 'CERRADO (domingo)' : 'SIN DISPONIBILIDAD para mañana')}`;
+      disponibilidadPorBarbero += `\n  - Hoy (${todayStr}): ${isTodayClosed ? 'CERRADO (domingo)' : 'Ocupado en estos horarios: ' + ocupadasHoyText + '. (El resto del día está libre desde apertura hasta cierre). '}`;
+      disponibilidadPorBarbero += `\n  - Mañana (${tomorrowStr}): ${isTomorrowClosed ? 'CERRADO (domingo)' : 'Ocupado en estos horarios: ' + ocupadasMananaText + '. (El resto del día está libre desde apertura hasta cierre). '}`;
     }
     
-    contextPrompt += `\n\nINFORMACION EXACTA DEL SISTEMA (usa SOLO estos datos calculados, nunca inventes ni añadas horas que no estén aquí):\n- Servicios: ${serviciosInfo}\n- Disponibilidad verificada por barbero:${disponibilidadPorBarbero}`;
+    const startStr = (isTodaySunday && cfg.horarios && cfg.horarios.aperturaDomingo) ? cfg.horarios.aperturaDomingo : ((cfg.horarios && cfg.horarios.apertura) || '09:00 AM');
+    const endStr = (isTodaySunday && cfg.horarios && cfg.horarios.cierreDomingo) ? cfg.horarios.cierreDomingo : ((cfg.horarios && cfg.horarios.cierre) || '08:00 PM');
+    const tomorrowStartStr = (isTomorrowSunday && cfg.horarios && cfg.horarios.aperturaDomingo) ? cfg.horarios.aperturaDomingo : ((cfg.horarios && cfg.horarios.apertura) || '09:00 AM');
+    const tomorrowEndStr = (isTomorrowSunday && cfg.horarios && cfg.horarios.cierreDomingo) ? cfg.horarios.cierreDomingo : ((cfg.horarios && cfg.horarios.cierre) || '08:00 PM');
+
+    contextPrompt += `\n\nHORARIO DE LA BARBERÍA:\n- Hoy: ${isTodayClosed ? 'CERRADO' : startStr + ' a ' + endStr}\n- Mañana: ${isTomorrowClosed ? 'CERRADO' : tomorrowStartStr + ' a ' + tomorrowEndStr}`;
+
+    contextPrompt += `\n\nINFORMACION EXACTA DEL SISTEMA (usa SOLO estos datos calculados):\n- Servicios: ${serviciosInfo}\n- Disponibilidad verificada por barbero:${disponibilidadPorBarbero}\n\nPara ofrecer horarios, usa el Horario de la Barbería y RESTA los rangos de horas ocupadas. Además, considera la duración del servicio que pide el cliente (está entre paréntesis en Servicios) para ver si cabe antes del próximo espacio ocupado. Si no pide un servicio específico aún, asume 30 min.`;
 
     if (!userConversations[from]) userConversations[from] = [{ role: 'system', content: contextPrompt }];
     else userConversations[from][0].content = contextPrompt;
