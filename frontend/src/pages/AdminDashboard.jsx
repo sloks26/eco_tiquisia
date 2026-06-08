@@ -85,7 +85,15 @@ function AdminDashboard() {
     if (!nuevaCita.cliente || !nuevaCita.barbero || !nuevaCita.servicio || !nuevaCita.fecha) {
       return showToast('Completa todos los campos');
     }
-    const payload = { ...nuevaCita, fecha: `${nuevaCita.fecha} ${nuevaCita.hora}` };
+    let horaFormat = nuevaCita.hora;
+    if (horaFormat) {
+      let [h, m] = horaFormat.split(':');
+      let hh = parseInt(h, 10);
+      const ampm = hh >= 12 ? 'PM' : 'AM';
+      hh = hh % 12 || 12;
+      horaFormat = `${hh.toString().padStart(2, '0')}:${m} ${ampm}`;
+    }
+    const payload = { ...nuevaCita, fecha: `${nuevaCita.fecha} ${horaFormat}` };
     const r = await fetch(`${API}/api/citas`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await r.json();
     setCitas(prev => [...prev, data]);

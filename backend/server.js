@@ -651,7 +651,8 @@ waclient.on('message', async msg => {
     const isTomorrowClosed = cerrarDomingos && isTomorrowSunday;
     
     const slotToMinutes = (slot) => {
-      const [time, period] = slot.split(' ');
+      let time = slot, period = '';
+      if (slot.includes(' ')) [time, period] = slot.split(' ');
       let [h, m] = time.split(':').map(Number);
       if (period === 'PM' && h !== 12) h += 12;
       if (period === 'AM' && h === 12) h = 0;
@@ -659,20 +660,39 @@ waclient.on('message', async msg => {
     };
     const nowMinutes = nowCR.getHours() * 60 + nowCR.getMinutes();
     
+    const getDuration = (servicioNombre) => {
+      const serv = (cfg.servicios||[]).find(s => s.nombre === servicioNombre);
+      if (!serv || !serv.duracion) return 30;
+      const mins = parseInt(serv.duracion.replace(/\D/g, ''));
+      return isNaN(mins) ? 30 : mins;
+    };
+
     let disponibilidadPorBarbero = '';
     for (const b of (cfg.barberos || [])) {
-      const ocupadasHoy = (cfg.citas||[])
-        .filter(c => c.barbero === b.nombre && c.fecha && c.fecha.startsWith(todayStr))
-        .map(c => c.fecha.split(' ')[1]);
-      const ocupadasManana = (cfg.citas||[])
-        .filter(c => c.barbero === b.nombre && c.fecha && c.fecha.startsWith(tomorrowStr))
-        .map(c => c.fecha.split(' ')[1]);
+      const mapOcupadas = (dateStr) => {
+        return (cfg.citas||[])
+          .filter(c => c.barbero === b.nombre && c.fecha && c.fecha.startsWith(dateStr) && c.estado !== 'Cancelada')
+          .map(c => {
+             const timeStr = c.fecha.substring(11).trim();
+             const startM = slotToMinutes(timeStr);
+             const dur = getDuration(c.servicio);
+             return { start: startM, end: startM + dur };
+          });
+      };
+      
+      const ocupadasHoy = mapOcupadas(todayStr);
+      const ocupadasManana = mapOcupadas(tomorrowStr);
+      
+      const isSlotFree = (s, ocupadas) => {
+         const sMin = slotToMinutes(s);
+         return !ocupadas.some(o => sMin >= o.start && sMin < o.end);
+      };
       
       const disponiblesHoy = isTodayClosed ? [] : ALL_SLOTS_TODAY.filter(s => 
-        slotToMinutes(s) > nowMinutes + 30 && !ocupadasHoy.includes(s)
+        slotToMinutes(s) > nowMinutes + 30 && isSlotFree(s, ocupadasHoy)
       );
       const disponiblesManana = isTomorrowClosed ? [] : ALL_SLOTS_TOMORROW.filter(s =>
-        !ocupadasManana.includes(s)
+        isSlotFree(s, ocupadasManana)
       );
       
       disponibilidadPorBarbero += `\nBarbero ${b.nombre} (${b.especialidad}) - Sede: ${b.sede || 'Sabanilla'}:`;
