@@ -40,6 +40,8 @@ INMEDIATAMENTE, al final de tu mensaje, incluye el JSON OBLIGATORIO con este for
 
 RETRASOS: Si el cliente dice que va a llegar tarde (ej. "voy a llegar 15 minutos tarde"), pregúntale nombre y teléfono y dile: "Permítame, te comunico a un asesor para ver si puede mover tu espacio para que llegues." (NO generes JSON).
 
+CANCELACIONES O REPROGRAMACIONES: Si el cliente desea cancelar o reprogramar una cita existente, dile amablemente: "Con gusto. Permítame comunicarle con uno de nuestros asesores para que le asista con la cancelación/reprogramación de su cita." (NO generes JSON).
+
 UBICACIONES:
 - Vargas Araya: https://maps.app.goo.gl/v1oRjsu2KKwUVUpN7
 - Lourdes: https://maps.app.goo.gl/bGiESR7FHQFCDaZD8
@@ -110,6 +112,14 @@ waclient.on('message', async msg => {
      return;
   }
   
+  if (msg.hasMedia && (!texto || texto.trim() === '')) {
+     const reply = "Disculpa, por el momento solo puedo leer mensajes de texto. ¿Podrías escribirme tu consulta?";
+     if (!botState.lastBotReplies[from]) botState.lastBotReplies[from] = [];
+     botState.lastBotReplies[from].push(reply);
+     await waclient.sendMessage(from, reply);
+     return;
+  }
+
   if (botState.isProcessing[from]) return;
   botState.isProcessing[from] = true;
   
