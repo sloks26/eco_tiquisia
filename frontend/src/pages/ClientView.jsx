@@ -57,7 +57,7 @@ export default function ClientView() {
       if (data.boutique) setBoutique(data.boutique);
       if (data.horarios) setCerrarDomingos(data.horarios.cerrarDomingos !== false);
     }).catch(() => setHeroMedia(null));
-    fetch(`${API}/api/barberos`).then(r => r.json()).then(data => { if(data?.length) setBarberos(data.map(b => ({ ...b, imagen: b.imagen ? (b.imagen.startsWith('/uploads') ? window.location.origin + b.imagen : b.imagen) : 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=600&q=80' }))); }).catch(() => {});
+    fetch(`${API}/api/barberos`).then(r => r.json()).then(data => { if(data?.length) setBarberos(data.sort((a,b) => a.nombre.localeCompare(b.nombre)).map(b => ({ ...b, imagen: b.imagen ? (b.imagen.startsWith('/uploads') ? window.location.origin + b.imagen : b.imagen) : 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=600&q=80' }))); }).catch(() => {});
     fetch(`${API}/api/servicios`).then(r => r.json()).then(data => { if(data?.length) setServicios(data); }).catch(() => {});
     fetch(`${API}/api/resenas`).then(r => r.json()).then(data => { if(data?.length) setResenas(data.filter(r => r.estado === 'Aprobada')); }).catch(() => {});
   }, []);
