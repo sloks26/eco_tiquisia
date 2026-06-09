@@ -182,11 +182,23 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
       return isNaN(mins) ? 30 : mins;
     };
 
+    const { getDisponibilidad } = require('../utils/agenda');
     const futureCitas = (cfg.citas || []).filter(c => c.fecha && c.fecha >= todayStr && c.estado !== 'Cancelada');
 
     let disponibilidadPorBarbero = '';
+    
+    // Calculate tomorrow's date string
+    const dateCR = new Date();
+    dateCR.setHours(dateCR.getHours() - 6); // Approximation for UTC to CR if droplet is UTC, but better use Intl
+    const tmrw = new Date();
+    tmrw.setDate(tmrw.getDate() + 1);
+    const tomorrowStr = new Intl.DateTimeFormat('en-CA', { ...tzOpts, year: 'numeric', month: '2-digit', day: '2-digit' }).format(tmrw);
+
     for (const b of (cfg.barberos || [])) {
-       const bCitas = futureCitas.filter(c => c.barbero === b.nombre);
+       const todayAvail = getDisponibilidad(b.nombre, todayStr, null, cfg).slots;
+       const tomorrowAvail = getDisponibilidad(b.nombre, tomorrowStr, null, cfg).slots;
+       
+       const bCitas = futureCitas.filter(c => c.barbero === b.nombre && c.fecha > tomorrowStr);
        const ocupadasPorFecha = {};
        bCitas.forEach(c => {
           const dateStr = c.fecha.split(' ')[0];
@@ -199,14 +211,16 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
           ocupadasPorFecha[dateStr].push(`${formatTime(startM)} a ${formatTime(endM)}`);
        });
        
-       let ocupadasText = '';
+       let ocupadasFuturas = '';
        for (const [date, ranges] of Object.entries(ocupadasPorFecha)) {
-          ocupadasText += `[${date}: ${ranges.join(', ')}] `;
+          ocupadasFuturas += `[${date}: ${ranges.join(', ')}] `;
        }
-       if (!ocupadasText) ocupadasText = 'Ninguna cita futura agendada (agenda completamente libre)';
+       if (!ocupadasFuturas) ocupadasFuturas = 'Ninguna';
        
-       disponibilidadPorBarbero += `\
-- Barbero ${b.nombre} (${b.especialidad}) | Sede: ${b.sede || 'Vargas Araya'} | Citas ocupadas: ${ocupadasText}`;
+       disponibilidadPorBarbero += `\n- Barbero ${b.nombre} (${b.especialidad}) | Sede: ${b.sede || 'Vargas Araya'}`;
+       disponibilidadPorBarbero += `\n   > HOY (${todayStr}): ${todayAvail.length ? todayAvail.join(', ') : 'SIN ESPACIO / CERRADO'}`;
+       disponibilidadPorBarbero += `\n   > MAÑANA (${tomorrowStr}): ${tomorrowAvail.length ? tomorrowAvail.join(', ') : 'SIN ESPACIO / CERRADO'}`;
+       disponibilidadPorBarbero += `\n   > Citas ocupadas después de mañana: ${ocupadasFuturas}\n`;
     }
 
     const startReg = (cfg.horarios && cfg.horarios.apertura) || '09:00 AM';
@@ -215,21 +229,9 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
     const endDom = (cfg.horarios && cfg.horarios.cierreDomingo) || endReg;
     const cerrarDomingos = cfg.horarios ? (cfg.horarios.cerrarDomingos !== false) : true;
 
-    contextPrompt += `\
-\
-HORARIO GENERAL DE LA BARBERÍA:\
-- Lunes a Sábado: ${startReg} a ${endReg}\
-- Domingos: ${cerrarDomingos ? 'CERRADO' : startDom + ' a ' + endDom}`;
+    contextPrompt += `\n\nHORARIO GENERAL DE LA BARBERÍA:\n- Lunes a Sábado: ${startReg} a ${endReg}\n- Domingos: ${cerrarDomingos ? 'CERRADO' : startDom + ' a ' + endDom}`;
 
-    contextPrompt += `\
-\
-INFORMACION EXACTA DEL SISTEMA:\
-- Fecha de Hoy: ${todayStr} (${isTodaySunday ? 'Domingo' : 'Día de semana'})\
-- Hora Actual Local: ${currentTimeStr} (Si el cliente pide cita para hoy, OBLIGATORIO ofrece solo horas posteriores a esta)\
-- Servicios: ${serviciosInfo}\
-- Citas Ocupadas por Barbero (a partir de hoy ${todayStr}):${disponibilidadPorBarbero}\
-\
-REGLA ESTRICTA DE HORARIOS: Para saber qué horas ofrecer en un día específico (hoy, mañana, el 20 de junio, etc.), debes calcular qué día de la semana es (para saber si abrimos o si es domingo cerrado). Luego toma nuestro Horario General y RÉSTALE los rangos de 'Citas ocupadas' que tenga ese barbero en esa fecha exacta. Si un día no aparece en 'Citas ocupadas', significa que TODO el día está libre. Considera la duración del servicio para que no choque con la siguiente cita.`;
+    contextPrompt += `\n\nINFORMACION EXACTA DEL SISTEMA:\n- Fecha de Hoy: ${todayStr} (${isTodaySunday ? 'Domingo' : 'Día de semana'})\n- Hora Actual Local: ${currentTimeStr}\n- Servicios: ${serviciosInfo}\n- Disponibilidad Actual por Barbero:\n${disponibilidadPorBarbero}\n\nREGLA ESTRICTA DE HORARIOS: Si el cliente quiere cita para HOY o MAÑANA, lee DIRECTAMENTE de la lista de horarios en "HOY" o "MAÑANA" que te acabo de dar. NO ofrezcas ningún otro horario. NO inventes horarios. Si la lista dice 'SIN ESPACIO / CERRADO', diles que no hay disponibilidad ese día. Para fechas futuras, toma el Horario General y restale las "Citas ocupadas después de mañana".`;
 
     if (!userConversations[from]) userConversations[from] = [{ role: 'system', content: contextPrompt }];
     else userConversations[from][0].content = contextPrompt;
