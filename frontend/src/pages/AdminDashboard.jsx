@@ -292,24 +292,24 @@ function AdminDashboard() {
             <div className="metrics-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.5rem', marginBottom: '2rem' }}>
               {[
                 {
-                  label: 'Citas Este Mes',
-                  value: metricas ? metricas.totalCitas : '—',
-                  sub: metricas ? `${citas.filter(c=>c.estado==='Confirmada').length} confirmadas` : '...'
+                  label: 'Hoy (Ingresos y Citas)',
+                  value: metricas ? `₡${(metricas.ingresosHoy||0).toLocaleString()}` : '—',
+                  sub: metricas ? `${metricas.citasHoy||0} citas hoy` : '...'
                 },
                 {
-                  label: 'Ingresos del Mes',
+                  label: 'Esta Semana',
+                  value: metricas ? `₡${(metricas.ingresosSemana||0).toLocaleString()}` : '—',
+                  sub: metricas ? `${metricas.citasSemana||0} citas esta semana` : '...'
+                },
+                {
+                  label: 'Este Mes',
                   value: metricas ? `₡${(metricas.ingresosMes||0).toLocaleString()}` : '—',
-                  sub: 'estimado'
+                  sub: metricas ? `${metricas.citasMes||0} citas este mes` : '...'
                 },
                 {
-                  label: 'Barbero Más Solicitado',
+                  label: 'Barbero Top / Servicio Top',
                   value: metricas?.barberoPop?.nombre || '—',
-                  sub: metricas?.barberoPop ? `${metricas.barberoPop.citas} citas` : ''
-                },
-                {
-                  label: 'Servicio Más Popular',
-                  value: metricas?.servicioPop?.nombre || '—',
-                  sub: metricas?.servicioPop ? `${metricas.servicioPop.count} pedidos` : ''
+                  sub: metricas?.servicioPop ? `${metricas.servicioPop.nombre}` : ''
                 }
               ].map((m, i) => (
                 <div key={i} style={{
@@ -412,6 +412,7 @@ function AdminDashboard() {
                       <th style={{ padding: '14px 16px', color: 'var(--gold)', fontSize: '0.75rem', letterSpacing: '0.1em' }}>CLIENTE</th>
                       <th style={{ padding: '14px 16px', color: 'var(--gold)', fontSize: '0.75rem', letterSpacing: '0.1em' }}>SERVICIO</th>
                       <th style={{ padding: '14px 16px', color: 'var(--gold)', fontSize: '0.75rem', letterSpacing: '0.1em' }}>BARBERO</th>
+                      <th style={{ padding: '14px 16px', color: 'var(--gold)', fontSize: '0.75rem', letterSpacing: '0.1em' }}>SEDE</th>
                       <th style={{ padding: '14px 16px', color: 'var(--gold)', fontSize: '0.75rem', letterSpacing: '0.1em' }}>ESTADO</th>
                       <th style={{ padding: '14px 16px', color: 'var(--gold)', fontSize: '0.75rem', letterSpacing: '0.1em', textAlign: 'right' }}>ACCIONES</th>
                     </tr>
@@ -431,6 +432,7 @@ function AdminDashboard() {
                         </td>
                         <td style={{ padding: '14px 16px', color: '#fff' }}>{c.servicio}</td>
                         <td style={{ padding: '14px 16px', color: '#fff' }}>{c.barbero}</td>
+                        <td style={{ padding: '14px 16px', color: '#fff' }}>{c.sede || (barberosAll.find(x => x.nombre === c.barbero)?.sede || 'Vargas Araya')}</td>
                         <td style={{ padding: '14px 16px', color: '#fff' }}>{c.estado}</td>
                         <td style={{ padding: '14px 16px', textAlign: 'right' }}>
                           <button onClick={() => eliminarCita(c.id)} style={{ background: 'transparent', color: '#e57373', border: 'none', cursor: 'pointer' }}>Eliminar</button>
@@ -508,7 +510,7 @@ function BarberosList({ showToast }) {
   const [barberos, setBarberos] = useState([]);
   useEffect(() => { fetch(`${API}/api/barberos`).then(r => r.json()).then(setBarberos).catch(() => {}); }, []);
   const agregar = async () => {
-    const r = await fetch(`${API}/api/barberos`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre: 'Nuevo Barbero', especialidad: 'Especialidad', sede: 'Sabanilla', descripcion: 'Breve reseña del barbero' }) });
+    const r = await fetch(`${API}/api/barberos`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre: 'Nuevo Barbero', especialidad: 'Especialidad', sede: 'Vargas Araya', descripcion: 'Breve reseña del barbero' }) });
     const d = await r.json(); setBarberos(p => [...p, d]); showToast('Barbero agregado');
   };
   const eliminar = async (id) => {
@@ -559,7 +561,7 @@ function BarberosList({ showToast }) {
               <label style={{ fontSize: '0.7rem', color: 'var(--gold)', letterSpacing: '0.1em' }}>NOMBRE</label>
               <input value={b.nombre} onChange={e => setBarberos(p => p.map(x => x.id === b.id ? {...x, nombre: e.target.value} : x))} style={{ width: '100%', background: 'transparent', border: '1px solid var(--border)', color: '#fff', padding: '10px', outline: 'none', borderRadius: '4px', marginBottom: '12px', fontSize: '0.95rem' }} />
               <label style={{ fontSize: '0.7rem', color: 'var(--gold)', letterSpacing: '0.1em' }}>SEDE</label>
-              <select value={b.sede || 'Sabanilla'} onChange={e => setBarberos(p => p.map(x => x.id === b.id ? {...x, sede: e.target.value} : x))} style={{ width: '100%', background: '#1a1a1a', border: '1px solid var(--border)', color: '#fff', padding: '10px', outline: 'none', borderRadius: '4px', marginBottom: '12px', fontSize: '0.95rem' }}>
+              <select value={b.sede || 'Vargas Araya'} onChange={e => setBarberos(p => p.map(x => x.id === b.id ? {...x, sede: e.target.value} : x))} style={{ width: '100%', background: '#1a1a1a', border: '1px solid var(--border)', color: '#fff', padding: '10px', outline: 'none', borderRadius: '4px', marginBottom: '12px', fontSize: '0.95rem' }}>
                 <option value="Sabanilla">Sede Sabanilla</option>
                 <option value="Lourdes">Sede Lourdes</option>
                 <option value="Vargas Araya">Sede Vargas Araya</option>

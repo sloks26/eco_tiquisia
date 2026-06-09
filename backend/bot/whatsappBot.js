@@ -1,0 +1,360 @@
+const { Client, LocalAuth } = require('whatsapp-web.js');
+const qrcode = require('qrcode');
+const { OpenAI } = require('openai');
+const { Cliente } = require('../config/db');
+const { readConfig, saveConfig } = require('../config/configManager');
+
+const botState = {
+  status: 'STARTING',
+  qrDataUrl: '',
+  client: null,
+  lastBotReplies: {},
+  mutedChats: {},
+  isProcessing: {}
+};
+
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+const basePrompt = `
+Eres el asistente virtual de la barbería "Don Cornejo".
+Respondes de manera natural, humana, amable y MUY corta (máximo 2 o 3 oraciones por mensaje). No suenes como un robot.
+Sedes de la barbería: Vargas Araya, Lourdes y Sabanilla.
+Tu objetivo principal es ayudar a los clientes a agendar citas.
+
+Reglas importantes:
+1. SIEMPRE revisa las citas disponibles antes de confirmar.
+2. Cuando le ofrezcas los horarios al cliente, SIEMPRE ponlos en una línea nueva debajo de tu pregunta, separados por comas. (Ejemplo:
+¿Qué hora prefieres? Los horarios son:
+09:00 AM, 09:30 AM...)
+   PERO OJO: Si el cliente busca cita para HOY, SOLO ofrécele las horas que aún no han pasado según la "Fecha y hora actual del sistema" que se te dará más abajo.
+3. Si un cliente pide un barbero a una hora que ya está reservada, dile amablemente que ese espacio ya está ocupado y ofrécele las otras horas disponibles para ese barbero.
+4. Si un cliente ya eligió una hora específica (ej. 10:00 AM) y luego escoge un barbero que SÍ tiene campos pero NO a esa hora exacta, NO le digas que "no tiene disponibilidad para todo el día". Explícale que a esa hora exacta está ocupado y OFRÉCELE los horarios más cercanos que ese barbero SÍ tenga, o pregúntale si prefiere mantener la hora pero con otro barbero.
+5. OBLIGATORIO: Para agendar necesitas saber exactamente: Nombre Completo, Número de Teléfono (pregúntaselo explícitamente al cliente), Barbero, Servicio, Fecha y Hora. Pídeselos de manera conversacional y en orden (por ejemplo, puedes pedir primero el nombre, teléfono y barbero, y luego ofrecer los horarios) para no abrumar al cliente.
+6. MUY IMPORTANTE SOBRE SEDES: 
+   - Puedes agendar citas NORMALMENTE para las sedes de "Vargas Araya" y "Lourdes". Si el cliente quiere agendar en Lourdes, muéstrale los barberos y citas disponibles igual que lo harías en Vargas Araya, y permítele agendar sin problemas.
+   - PERO si el cliente quiere agendar en la sede de "Sabanilla", NO le agendes la cita tú. Dile amablemente que para agendar en Sabanilla debe comunicarse directamente a este enlace de WhatsApp: https://wa.me/50660710902 y NO ofrezcas más horarios para esa sede.
+7. UBICACIONES DE LAS SEDES (Envía el enlace correspondiente SOLO si el cliente pregunta por la ubicación o dirección de alguna sede):
+   - Sede Vargas Araya: https://maps.app.goo.gl/v1oRjsu2KKwUVUpN7
+   - Sede Lourdes: https://maps.app.goo.gl/bGiESR7FHQFCDaZD8
+   - Sede Sabanilla: https://maps.app.goo.gl/sn8XuSunTVrGGbPN6
+8. Cuando el cliente confirme la cita y tengas TODOS los datos (incluyendo su nombre real completo y número de teléfono), debes generar un JSON al final de tu mensaje con el formato exacto:
+{"accion": "agendar", "cliente": "NombreCompletoReal", "barbero": "NombreBarbero", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM", "telefono": "NumeroDeTelefono"}
+9. REGLA DE DESPEDIDA: Si el cliente simplemente agradece o se despide (por ejemplo dice "listo, muy amables", "gracias", "ok"), no intentes sacarle más plática. Solo respóndele: "Con mucho gusto, lo que necesites estamos para servirles."
+(Solo pon el JSON cuando el cliente ya haya decidido todo y confirmado).
+`;
+
+const waclient = new Client({
+  authStrategy: new LocalAuth({ clientId: process.env.WHATSAPP_SESSION_NAME || 'sesion_cornejo' }),
+  puppeteer: { 
+    args: [
+      '--no-sandbox', 
+      '--disable-setuid-sandbox',
+      '--disable-dev-shm-usage',
+      '--disable-accelerated-2d-canvas',
+      '--no-first-run',
+      '--no-zygote',
+      '--single-process',
+      '--disable-gpu'
+    ] 
+  }
+});
+
+botState.client = waclient;
+
+waclient.on('qr', async qr => {
+  botState.status = 'QR';
+  botState.qrDataUrl = await qrcode.toDataURL(qr);
+  console.log('🤖 Bot QR Generado. Escanea desde el Dashboard.');
+});
+
+waclient.on('ready', () => {
+  botState.status = 'CONNECTED';
+  botState.qrDataUrl = '';
+  console.log('✅ Bot de Don Cornejo conectado y listo para atender!');
+});
+
+waclient.on('disconnected', (reason) => {
+  botState.status = 'DISCONNECTED';
+  console.log('❌ Bot desconectado. Motivo:', reason);
+  setTimeout(() => {
+    process.exit(1);
+  }, 3000);
+});
+
+let userConversations = {};
+
+waclient.on('message_create', async msg => {
+  if (msg.fromMe) {
+    if (botState.lastBotReplies[msg.to]) {
+      const idx = botState.lastBotReplies[msg.to].indexOf(msg.body.trim());
+      if (idx !== -1) {
+        botState.lastBotReplies[msg.to].splice(idx, 1);
+        return; // Mensaje enviado por el bot, ignorar
+      }
+    }
+    // El administrador respondió manualmente, silenciamos al bot para este chat por 1 hora
+    botState.mutedChats[msg.to] = Date.now();
+  }
+});
+
+waclient.on('message', async msg => {
+  const from = msg.from;
+  const texto = msg.body;
+  
+  if (msg.isGroupMsg || msg.isStatus || from.includes('@g.us') || from === 'status@broadcast') return;
+  
+  if (botState.mutedChats[from] && (Date.now() - botState.mutedChats[from] < 3600000)) {
+     return;
+  }
+  
+  if (botState.isProcessing[from]) return;
+  botState.isProcessing[from] = true;
+  
+  let phoneNumber = from.replace('@c.us', '').replace('@lid', '');
+  try {
+    const contact = await msg.getContact();
+    if (contact.isEnterprise || contact.isBusiness) return;
+    if (contact.number) phoneNumber = contact.number;
+  } catch(e) {}
+  
+  if (msg.timestamp < Math.floor(Date.now() / 1000) - 60) return;
+
+  try {
+    let dbClient = await Cliente.findOne({ telefono: from });
+    let contextPrompt = basePrompt + `\
+\
+Fecha y hora actual del sistema: ${new Date().toLocaleString('es-CR')} (Usa SIEMPRE el año actual ${new Date().getFullYear()} para las fechas). Si te piden cita para hoy, revisa la hora actual y NO ofrezcas horarios que ya pasaron.`;
+    
+    if (dbClient && dbClient.nombre) {
+      contextPrompt += `\
+\
+El cliente con el que hablas ya está registrado. Su nombre es ${dbClient.nombre} y prefiere la sede de ${dbClient.sede || 'Vargas Araya'}. Trátalo como cliente frecuente.`;
+    } else {
+      contextPrompt += `\
+\
+No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gustaría asistir (Vargas Araya, Lourdes o Sabanilla) en el transcurso de la conversación.`;
+      if (!dbClient) {
+         dbClient = new Cliente({ 
+           telefono: from, 
+           nombre: msg._data?.notifyName || msg.author || '' 
+         });
+         await dbClient.save();
+      } else if (!dbClient.nombre && msg._data?.notifyName) {
+         dbClient.nombre = msg._data.notifyName;
+         await dbClient.save();
+      }
+    }
+
+    const cfg = readConfig();
+    const serviciosInfo = (cfg.servicios||[]).map(s => s.nombre + ' (₡' + s.precio + ')').join(', ');
+    
+    const nowCR = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Costa_Rica' }));
+    const todayStr = nowCR.toISOString().split('T')[0];
+    const isTodaySunday = nowCR.getDay() === 0;
+    
+    const slotToMinutes = (slot) => {
+      let time = slot, period = '';
+      if (slot.includes(' ')) [time, period] = slot.split(' ');
+      let [h, m] = time.split(':').map(Number);
+      if (period === 'PM' && h !== 12) h += 12;
+      if (period === 'AM' && h === 12) h = 0;
+      return h * 60 + m;
+    };
+    
+    const nowMinutes = nowCR.getHours() * 60 + nowCR.getMinutes();
+    const formatTime = (m) => {
+       const hh = Math.floor(m/60);
+       const ampm = hh >= 12 ? 'PM' : 'AM';
+       const h12 = hh % 12 || 12;
+       return `${h12.toString().padStart(2,'0')}:${(m%60).toString().padStart(2,'0')} ${ampm}`;
+    };
+    const currentTimeStr = formatTime(nowMinutes);
+    
+    const getDuration = (servicioNombre) => {
+      const serv = (cfg.servicios||[]).find(s => s.nombre === servicioNombre);
+      if (!serv || !serv.duracion) return 30;
+      const mins = parseInt(serv.duracion.replace(/\D/g, ''));
+      return isNaN(mins) ? 30 : mins;
+    };
+
+    const futureCitas = (cfg.citas || []).filter(c => c.fecha && c.fecha >= todayStr && c.estado !== 'Cancelada');
+
+    let disponibilidadPorBarbero = '';
+    for (const b of (cfg.barberos || [])) {
+       const bCitas = futureCitas.filter(c => c.barbero === b.nombre);
+       const ocupadasPorFecha = {};
+       bCitas.forEach(c => {
+          const dateStr = c.fecha.split(' ')[0];
+          const timeStr = c.fecha.substring(11).trim();
+          const startM = slotToMinutes(timeStr);
+          const dur = getDuration(c.servicio);
+          const endM = startM + dur;
+          
+          if (!ocupadasPorFecha[dateStr]) ocupadasPorFecha[dateStr] = [];
+          ocupadasPorFecha[dateStr].push(`${formatTime(startM)} a ${formatTime(endM)}`);
+       });
+       
+       let ocupadasText = '';
+       for (const [date, ranges] of Object.entries(ocupadasPorFecha)) {
+          ocupadasText += `[${date}: ${ranges.join(', ')}] `;
+       }
+       if (!ocupadasText) ocupadasText = 'Ninguna cita futura agendada (agenda completamente libre)';
+       
+       disponibilidadPorBarbero += `\
+- Barbero ${b.nombre} (${b.especialidad}) | Sede: ${b.sede || 'Vargas Araya'} | Citas ocupadas: ${ocupadasText}`;
+    }
+
+    const startReg = (cfg.horarios && cfg.horarios.apertura) || '09:00 AM';
+    const endReg = (cfg.horarios && cfg.horarios.cierre) || '08:00 PM';
+    const startDom = (cfg.horarios && cfg.horarios.aperturaDomingo) || startReg;
+    const endDom = (cfg.horarios && cfg.horarios.cierreDomingo) || endReg;
+    const cerrarDomingos = cfg.horarios ? (cfg.horarios.cerrarDomingos !== false) : true;
+
+    contextPrompt += `\
+\
+HORARIO GENERAL DE LA BARBERÍA:\
+- Lunes a Sábado: ${startReg} a ${endReg}\
+- Domingos: ${cerrarDomingos ? 'CERRADO' : startDom + ' a ' + endDom}`;
+
+    contextPrompt += `\
+\
+INFORMACION EXACTA DEL SISTEMA:\
+- Fecha de Hoy: ${todayStr} (${isTodaySunday ? 'Domingo' : 'Día de semana'})\
+- Hora Actual Local: ${currentTimeStr} (Si el cliente pide cita para hoy, OBLIGATORIO ofrece solo horas posteriores a esta)\
+- Servicios: ${serviciosInfo}\
+- Citas Ocupadas por Barbero (a partir de hoy ${todayStr}):${disponibilidadPorBarbero}\
+\
+REGLA ESTRICTA DE HORARIOS: Para saber qué horas ofrecer en un día específico (hoy, mañana, el 20 de junio, etc.), debes calcular qué día de la semana es (para saber si abrimos o si es domingo cerrado). Luego toma nuestro Horario General y RÉSTALE los rangos de 'Citas ocupadas' que tenga ese barbero en esa fecha exacta. Si un día no aparece en 'Citas ocupadas', significa que TODO el día está libre. Considera la duración del servicio para que no choque con la siguiente cita.`;
+
+    if (!userConversations[from]) userConversations[from] = [{ role: 'system', content: contextPrompt }];
+    else userConversations[from][0].content = contextPrompt;
+    
+    userConversations[from].push({ role: 'user', content: texto });
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: userConversations[from],
+      temperature: 0.5,
+    });
+
+    let botReply = response.choices[0].message.content;
+
+    const agendarRegex = /\\{"accion":\\s*"agendar".*\\}/i;
+    const match = botReply.match(agendarRegex);
+    if (match) {
+      try {
+        const actionData = JSON.parse(match[0]);
+        botReply = botReply.replace(match[0], '').trim();
+        
+        const pendingForPhone = (cfg.citas || []).filter(c => c.telefono === (actionData.telefono || phoneNumber) && (c.estado === 'Agendada' || c.estado === 'Pendiente'));
+        
+        if (pendingForPhone.length >= 2) {
+          botReply += '\
+\
+⚠️ Tienes el máximo de citas pendientes permitidas (2). Por favor, asiste o cancela tus citas actuales antes de agendar una nueva.';
+        } else {
+          const newCita = {
+            id: Date.now(),
+            barbero: actionData.barbero,
+            servicio: actionData.servicio,
+            fecha: actionData.fecha + ' ' + actionData.hora,
+            cliente: actionData.cliente || dbClient.nombre || msg._data?.notifyName || 'Cliente WA',
+            telefono: actionData.telefono || phoneNumber,
+            estado: 'Agendada'
+          };
+          cfg.citas.push(newCita);
+          saveConfig(cfg);
+          botReply += '\
+\
+✅ ¡Tu cita ha sido agendada con éxito en nuestro sistema!';
+
+          // Notificar al barbero
+          try {
+            const barberoCfg = (cfg.barberos || []).find(b => b.nombre === actionData.barbero);
+            if (barberoCfg && barberoCfg.telefono && botState.status === 'CONNECTED') {
+              const telBarbero = barberoCfg.telefono.replace(/\D/g, '') + '@c.us';
+              const msgB = `✂️ *Nueva Cita via WhatsApp*\
+\
+` +
+                `👤 Cliente: *${newCita.cliente}*\
+` +
+                `📞 Teléfono: *${phoneNumber}*\
+` +
+                `🗓️ Fecha: *${actionData.fecha} ${actionData.hora}*\
+` +
+                `✨ Servicio: *${actionData.servicio}*`;
+              if (!botState.lastBotReplies[telBarbero]) botState.lastBotReplies[telBarbero] = [];
+              botState.lastBotReplies[telBarbero].push(msgB.trim());
+              waclient.sendMessage(telBarbero, msgB).catch(() => {});
+            }
+          } catch(notifErr) { console.error('Error notif barbero:', notifErr); }
+        }
+      } catch (err) {
+        console.error('Error procesando agenda:', err);
+      }
+    }
+
+    userConversations[from].push({ role: 'assistant', content: botReply });
+    if (!botState.lastBotReplies[from]) botState.lastBotReplies[from] = [];
+    botState.lastBotReplies[from].push(botReply.trim());
+    await waclient.sendMessage(from, botReply);
+  } catch (error) {
+    console.error('Error al procesar mensaje:', error);
+  } finally {
+    botState.isProcessing[from] = false;
+  }
+});
+
+const initBot = () => {
+  try {
+    waclient.initialize();
+  } catch(e) {
+    console.log("Error initializing wa client", e);
+  }
+
+  // Recordatorio automático 24 horas antes de la cita
+  setInterval(async () => {
+    if (botState.status !== 'CONNECTED') return;
+    try {
+      const cfg = readConfig();
+      const nowCR = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Costa_Rica' }));
+      const en24h = new Date(nowCR.getTime() + 24 * 60 * 60 * 1000);
+      const en24hStr = en24h.toISOString().split('T')[0];
+      const en24hHH = en24h.getHours().toString().padStart(2,'0');
+      const en24hMM = en24h.getMinutes().toString().padStart(2,'0');
+
+      for (const cita of (cfg.citas || [])) {
+        if (cita.recordatorioEnviado || !cita.telefono || !cita.fecha) continue;
+        const [fechaParte, ...horaParts] = cita.fecha.split(' ');
+        if (fechaParte !== en24hStr) continue;
+        const horaStr = horaParts.join(' '); 
+        const slotHH = horaStr.slice(0,2);
+        const slotMM = horaStr.slice(3,5);
+        if (slotHH !== en24hHH || slotMM !== en24hMM) continue;
+        
+        const telefono = cita.telefono.replace(/\D/g, '') + '@c.us';
+        const msgRecordatorio = `⏰ *Recordatorio de tu Cita - Don Cornejo*\
+\
+` +
+          `Hola *${cita.cliente}*! Te recordamos que mañana tienes una cita.\
+\
+` +
+          `✂️ Barbero: *${cita.barbero}*\
+` +
+          `🗓️ Fecha: *${cita.fecha}*\
+` +
+          `✨ Servicio: *${cita.servicio}*\
+\
+` +
+          `📌 Si necesitas reprogramar, escríbenos.`;
+        botState.lastBotReplies[telefono] = msgRecordatorio;
+        await waclient.sendMessage(telefono, msgRecordatorio);
+        cfg.citas = cfg.citas.map(c => String(c.id) === String(cita.id) ? { ...c, recordatorioEnviado: true } : c);
+        saveConfig(cfg);
+        console.log(`📅 Recordatorio enviado a ${cita.cliente} para cita del ${cita.fecha}`);
+      }
+    } catch(e) { console.error('Error en recordatorio:', e); }
+  }, 60 * 1000);
+};
+
+module.exports = { botState, initBot };

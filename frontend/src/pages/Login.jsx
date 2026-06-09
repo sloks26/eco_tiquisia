@@ -2,16 +2,12 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { API } from '../api';
+import bgImage from '../assets/login-bg.png';
 
 export default function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [adminBg, setAdminBg] = useState(null);
-
-  React.useEffect(() => {
-    fetch(`${API}/api/config`).then(r => r.json()).then(d => setAdminBg(d.admin_bg_file)).catch(() => {});
-  }, []);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -37,20 +33,20 @@ export default function Login() {
     <div style={{ 
       display: 'flex', minHeight: '100vh', 
       backgroundColor: '#111', 
-      backgroundImage: adminBg ? `url(${API}${adminBg})` : 'none',
+      backgroundImage: `url(${bgImage})`,
       backgroundSize: 'cover', backgroundPosition: 'center',
       alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-sans)',
       position: 'relative'
     }}>
-      {adminBg && <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(17,17,17,0.5) 0%, rgba(10,10,10,0.8) 100%)', zIndex: 0 }} />}
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(17,17,17,0.5) 0%, rgba(10,10,10,0.8) 100%)', zIndex: 0 }} />
       
       <div style={{ 
         width: '100%', maxWidth: '420px', padding: '48px 32px', textAlign: 'center',
-        background: adminBg ? 'rgba(30, 26, 24, 0.65)' : 'transparent',
-        backdropFilter: adminBg ? 'blur(20px)' : 'none',
-        border: adminBg ? '1px solid rgba(188, 175, 158, 0.2)' : 'none',
-        borderRadius: adminBg ? '16px' : '0',
-        boxShadow: adminBg ? '0 20px 40px rgba(0,0,0,0.4)' : 'none',
+        background: 'rgba(30, 26, 24, 0.65)',
+        backdropFilter: 'blur(20px)',
+        border: '1px solid rgba(188, 175, 158, 0.2)',
+        borderRadius: '16px',
+        boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
         position: 'relative', zIndex: 1
       }}>
         

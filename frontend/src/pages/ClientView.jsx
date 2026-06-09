@@ -442,7 +442,7 @@ export default function ClientView() {
             <div className="gold-line"></div>
           </div>
           {['Vargas Araya', 'Lourdes', 'Sabanilla'].map(sede => {
-            const barberosSede = barberos.filter(b => (b.sede || 'Sabanilla') === sede);
+            const barberosSede = barberos.filter(b => (b.sede || 'Vargas Araya') === sede);
             if(barberosSede.length === 0) return null;
             return (
               <div key={sede} style={{ marginBottom: '60px' }}>
