@@ -1,0 +1,48 @@
+{
+  "nombre_negocio": "Don Cornejo Atelier",
+  "hero_file": null,
+  "passwords": {
+    "admin": "admin123",
+    "alejandro": "barber1",
+    "carlos": "barber2"
+  },
+  "barberos": [
+    {
+      "id": 1,
+      "nombre": "Alejandro",
+      "especialidad": "Master Barber"
+    },
+    {
+      "id": 2,
+      "nombre": "Carlos",
+      "especialidad": "Especialista en Fades"
+    },
+    {
+      "id": 3,
+      "nombre": "Miguel",
+      "especialidad": "Asesoría de Imagen"
+    }
+  ],
+  "servicios": [
+    {
+      "id": 1,
+      "nombre": "Corte Clásico Premium",
+      "precio": "15000",
+      "duracion": "45 min"
+    },
+    {
+      "id": 2,
+      "nombre": "Corte + Ritual de Barba",
+      "precio": "22000",
+      "duracion": "60 min"
+    },
+    {
+      "id": 3,
+      "nombre": "Afeitado con Navaja",
+      "precio": "12000",
+      "duracion": "30 min"
+    }
+  ],
+  "citas": [],
+  "metricas": {}
+}
