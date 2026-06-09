@@ -29,7 +29,7 @@ Reglas importantes:
    PERO OJO: Si el cliente busca cita para HOY, SOLO ofrécele las horas que aún no han pasado según la "Fecha y hora actual del sistema" que se te dará más abajo.
 3. Si un cliente pide un barbero a una hora que ya está reservada, dile amablemente que ese espacio ya está ocupado y ofrécele las otras horas disponibles para ese barbero.
 4. Si un cliente ya eligió una hora específica (ej. 10:00 AM) y luego escoge un barbero que SÍ tiene campos pero NO a esa hora exacta, NO le digas que "no tiene disponibilidad para todo el día". Explícale que a esa hora exacta está ocupado y OFRÉCELE los horarios más cercanos que ese barbero SÍ tenga, o pregúntale si prefiere mantener la hora pero con otro barbero.
-5. OBLIGATORIO: Para agendar necesitas saber exactamente: Nombre Completo, Número de Teléfono (pregúntaselo explícitamente al cliente), Barbero, Servicio, Fecha y Hora. Pídeselos de manera conversacional y en orden (por ejemplo, puedes pedir primero el nombre, teléfono y barbero, y luego ofrecer los horarios) para no abrumar al cliente.
+5. OBLIGATORIO: NUNCA asumas el nombre ni el teléfono del cliente. Para agendar necesitas saber exactamente el NOMBRE COMPLETO REAL del cliente y su NÚMERO DE TELÉFONO REAL. Pregúntaselos explícitamente y espera a que te los dé.
 6. MUY IMPORTANTE SOBRE SEDES: 
    - Puedes agendar citas NORMALMENTE para las sedes de "Vargas Araya" y "Lourdes". Si el cliente quiere agendar en Lourdes, muéstrale los barberos y citas disponibles igual que lo harías en Vargas Araya, y permítele agendar sin problemas.
    - PERO si el cliente quiere agendar en la sede de "Sabanilla", NO le agendes la cita tú. Dile amablemente que para agendar en Sabanilla debe comunicarse directamente a este enlace de WhatsApp: https://wa.me/50660710902 y NO ofrezcas más horarios para esa sede.
@@ -37,10 +37,10 @@ Reglas importantes:
    - Sede Vargas Araya: https://maps.app.goo.gl/v1oRjsu2KKwUVUpN7
    - Sede Lourdes: https://maps.app.goo.gl/bGiESR7FHQFCDaZD8
    - Sede Sabanilla: https://maps.app.goo.gl/sn8XuSunTVrGGbPN6
-8. Cuando el cliente confirme la cita y tengas TODOS los datos (incluyendo su nombre real completo y número de teléfono), debes generar un JSON al final de tu mensaje con el formato exacto:
-{"accion": "agendar", "cliente": "NombreCompletoReal", "barbero": "NombreBarbero", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM", "telefono": "NumeroDeTelefono"}
-9. REGLA DE DESPEDIDA: Si el cliente simplemente agradece o se despide (por ejemplo dice "listo, muy amables", "gracias", "ok"), no intentes sacarle más plática. Solo respóndele: "Con mucho gusto, lo que necesites estamos para servirles."
-(Solo pon el JSON cuando el cliente ya haya decidido todo y confirmado).
+8. Cuando el cliente confirme la cita y te haya dado su nombre real y número telefónico, debes generar un JSON al final de tu mensaje con el formato exacto. EL NOMBRE NO PUEDE TENER EMOJIS.
+{"accion": "agendar", "cliente": "NombreCompletoReal", "barbero": "NombreBarbero", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM", "telefono": "NumeroDeTelefonoReal"}
+9. REGLA DE DESPEDIDA: Si el cliente simplemente agradece o se despide, solo respóndele: "Con mucho gusto, lo que necesites estamos para servirles."
+(Solo pon el JSON cuando el cliente ya haya decidido todo y confirmado sus datos reales).
 `;
 
 const waclient = new Client({
@@ -123,7 +123,7 @@ waclient.on('message', async msg => {
     let dbClient = await Cliente.findOne({ telefono: from });
     let contextPrompt = basePrompt + `\
 \
-Fecha y hora actual del sistema: ${new Date().toLocaleString('es-CR')} (Usa SIEMPRE el año actual ${new Date().getFullYear()} para las fechas). Si te piden cita para hoy, revisa la hora actual y NO ofrezcas horarios que ya pasaron.`;
+Fecha y hora actual del sistema: ${new Date().toLocaleString('es-CR', { timeZone: 'America/Costa_Rica' })} (Usa SIEMPRE el año actual ${new Date().getFullYear()} para las fechas). Si te piden cita para hoy, revisa la hora actual y NO ofrezcas horarios que ya pasaron.`;
     
     if (dbClient && dbClient.nombre) {
       contextPrompt += `\
@@ -148,9 +148,10 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
     const cfg = readConfig();
     const serviciosInfo = (cfg.servicios||[]).map(s => s.nombre + ' (₡' + s.precio + ')').join(', ');
     
-    const nowCR = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Costa_Rica' }));
-    const todayStr = nowCR.toISOString().split('T')[0];
-    const isTodaySunday = nowCR.getDay() === 0;
+    const tzOpts = { timeZone: 'America/Costa_Rica' };
+    const todayFormatter = new Intl.DateTimeFormat('en-CA', { ...tzOpts, year: 'numeric', month: '2-digit', day: '2-digit' });
+    const todayStr = todayFormatter.format(new Date());
+    const isTodaySunday = new Date().toLocaleString('en-US', { ...tzOpts, weekday: 'short' }).startsWith('Sun');
     
     const slotToMinutes = (slot) => {
       let time = slot, period = '';
@@ -161,7 +162,10 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
       return h * 60 + m;
     };
     
-    const nowMinutes = nowCR.getHours() * 60 + nowCR.getMinutes();
+    const timeFormatter = new Intl.DateTimeFormat('en-GB', { ...tzOpts, hour: '2-digit', minute: '2-digit', hour12: false });
+    const [currH, currM] = timeFormatter.format(new Date()).split(':').map(Number);
+    const nowMinutes = currH * 60 + currM;
+    
     const formatTime = (m) => {
        const hh = Math.floor(m/60);
        const ampm = hh >= 12 ? 'PM' : 'AM';
@@ -258,7 +262,7 @@ REGLA ESTRICTA DE HORARIOS: Para saber qué horas ofrecer en un día específico
             barbero: actionData.barbero,
             servicio: actionData.servicio,
             fecha: actionData.fecha + ' ' + actionData.hora,
-            cliente: actionData.cliente || dbClient.nombre || msg._data?.notifyName || 'Cliente WA',
+            cliente: actionData.cliente && actionData.cliente.length > 2 ? actionData.cliente : 'Cliente Anónimo',
             telefono: actionData.telefono || phoneNumber,
             estado: 'Agendada'
           };

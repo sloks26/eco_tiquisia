@@ -155,9 +155,14 @@ router.get('/disponibilidad', (req, res) => {
     return h * 60 + m;
   };
 
-  const nowCR = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Costa_Rica' }));
-  const todayStr = nowCR.toISOString().split('T')[0];
-  const nowMinutes = nowCR.getHours() * 60 + nowCR.getMinutes();
+  const tzOpts = { timeZone: 'America/Costa_Rica' };
+  const todayFormatter = new Intl.DateTimeFormat('en-CA', { ...tzOpts, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const todayStr = todayFormatter.format(new Date());
+  
+  const timeFormatter = new Intl.DateTimeFormat('en-GB', { ...tzOpts, hour: '2-digit', minute: '2-digit', hour12: false });
+  const [hh, mm] = timeFormatter.format(new Date()).split(':').map(Number);
+  const nowMinutes = hh * 60 + mm;
+  
   const isToday = fecha === todayStr;
 
   const ocupadas = (cfg.citas || [])
@@ -325,10 +330,13 @@ router.get('/metricas', (_, res) => {
     count: citas.filter(c => c.servicio === s.nombre).length
   })).sort((a, b) => b.count - a.count);
 
-  const nowCR = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Costa_Rica' }));
-  const todayStr = nowCR.toISOString().split('T')[0];
-  const currentMonthStr = todayStr.substring(0, 7); // YYYY-MM
+  const tzOpts = { timeZone: 'America/Costa_Rica' };
+  const todayFormatter = new Intl.DateTimeFormat('en-CA', { ...tzOpts, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const todayStr = todayFormatter.format(new Date());
+  const currentMonthStr = todayStr.substring(0, 7);
   
+  // startOfWeek fallback logic, simplified
+  const nowCR = new Date(); // Only used for day of week offsets now
   const day = nowCR.getDay() || 7;
   const startOfWeek = new Date(nowCR);
   startOfWeek.setDate(nowCR.getDate() - day + 1);
