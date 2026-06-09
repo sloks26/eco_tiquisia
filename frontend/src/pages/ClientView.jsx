@@ -89,18 +89,18 @@ export default function ClientView() {
       if (cerrarDomingos && date.getDay() === 0) { checks[`${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`] = 'cerrado'; continue; }
       const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
       promises.push(
-        fetch(`${API}/api/disponibilidad?barbero=${encodeURIComponent(cita.barbero)}&fecha=${dateStr}`)
+        fetch(`${API}/api/disponibilidad?barbero=${encodeURIComponent(cita.barbero)}&fecha=${dateStr}&servicio=${encodeURIComponent(cita.servicio)}`)
           .then(r => r.json()).then(data => { checks[dateStr] = data.slots.length === 0 ? 'lleno' : 'disponible'; }).catch(() => {})
       );
     }
     Promise.all(promises).then(() => setDiasOcupados({ ...checks }));
-  }, [cita.barbero, calendarMonth, step, cerrarDomingos]);
+  }, [cita.barbero, cita.servicio, calendarMonth, step, cerrarDomingos]);
 
   // Cuando cambia la fecha seleccionada, cargar horas disponibles
   useEffect(() => {
     if (!cita.fecha || !cita.barbero) return;
     setHorasDisponibles(null);
-    fetch(`${API}/api/disponibilidad?barbero=${encodeURIComponent(cita.barbero)}&fecha=${cita.fecha}`)
+    fetch(`${API}/api/disponibilidad?barbero=${encodeURIComponent(cita.barbero)}&fecha=${cita.fecha}&servicio=${encodeURIComponent(cita.servicio)}`)
       .then(r => r.json()).then(data => setHorasDisponibles(data.slots || [])).catch(() => setHorasDisponibles([]));
   }, [cita.fecha, cita.barbero]);
 

@@ -3,6 +3,7 @@ const path = require('path');
 const { readConfig, saveConfig } = require('../config/configManager');
 const { upload, uploadAdminBg, uploadBarbero, uploadServicio, uploadBoutique } = require('../config/multerConfig');
 const { botState } = require('../bot/whatsappBot');
+const { getDisponibilidad } = require('../utils/agenda');
 
 const router = express.Router();
 
@@ -116,66 +117,17 @@ router.post('/citas', (req, res) => {
   } catch(e) { console.error('Error en notificación barbero:', e); }
 });
 
-const generateSlots = (horarios, isSunday = false) => {
-  const startStr = (isSunday && horarios && horarios.aperturaDomingo) ? horarios.aperturaDomingo : ((horarios && horarios.apertura) || '09:00 AM');
-  const endStr = (isSunday && horarios && horarios.cierreDomingo) ? horarios.cierreDomingo : ((horarios && horarios.cierre) || '08:00 PM');
-  const parseHour = (str) => {
-    let [time, period] = str.split(' ');
-    let [h, m] = time.split(':').map(Number);
-    if (period === 'PM' && h !== 12) h += 12;
-    if (period === 'AM' && h === 12) h = 0;
-    return h * 60 + m;
-  };
-  const startMin = parseHour(startStr);
-  const endMin = parseHour(endStr);
-  const slots = [];
-  for (let m = startMin; m <= endMin; m += 30) {
-    let hh = Math.floor(m / 60);
-    let mm = m % 60;
-    let period = hh >= 12 ? 'PM' : 'AM';
-    let dHH = hh > 12 ? hh - 12 : hh === 0 ? 12 : hh;
-    slots.push(`${String(dHH).padStart(2,'0')}:${String(mm).padStart(2,'0')} ${period}`);
-  }
-  return slots;
-};
-
 router.get('/disponibilidad', (req, res) => {
   const cfg = readConfig();
-  const { barbero, fecha } = req.query;
-  const isReqSunday = fecha ? new Date(fecha + 'T00:00:00').getDay() === 0 : false;
-  const ALL_SLOTS = generateSlots(cfg.horarios, isReqSunday);
+  const { barbero, fecha, servicio } = req.query;
   
-  if (!barbero || !fecha) return res.json({ slots: ALL_SLOTS });
+  if (!barbero || !fecha) {
+    const { slots } = getDisponibilidad('Dummy', '2000-01-01', servicio, cfg);
+    return res.json({ slots });
+  }
 
-  const slotToMinutes = (slot) => {
-    const [time, period] = slot.split(' ');
-    let [h, m] = time.split(':').map(Number);
-    if (period === 'PM' && h !== 12) h += 12;
-    if (period === 'AM' && h === 12) h = 0;
-    return h * 60 + m;
-  };
-
-  const tzOpts = { timeZone: 'America/Costa_Rica' };
-  const todayFormatter = new Intl.DateTimeFormat('en-CA', { ...tzOpts, year: 'numeric', month: '2-digit', day: '2-digit' });
-  const todayStr = todayFormatter.format(new Date());
-  
-  const timeFormatter = new Intl.DateTimeFormat('en-GB', { ...tzOpts, hour: '2-digit', minute: '2-digit', hour12: false });
-  const [hh, mm] = timeFormatter.format(new Date()).split(':').map(Number);
-  const nowMinutes = hh * 60 + mm;
-  
-  const isToday = fecha === todayStr;
-
-  const ocupadas = (cfg.citas || [])
-    .filter(c => c.barbero === barbero && c.fecha && c.fecha.startsWith(fecha))
-    .map(c => c.fecha.split(' ')[1]);
-
-  const disponibles = ALL_SLOTS.filter(s => {
-    if (ocupadas.includes(s)) return false;
-    if (isToday && slotToMinutes(s) <= nowMinutes + 30) return false;
-    return true;
-  });
-
-  res.json({ slots: disponibles, ocupadas });
+  const { slots, ocupadas } = getDisponibilidad(barbero, fecha, servicio, cfg);
+  res.json({ slots, ocupadas });
 });
 
 

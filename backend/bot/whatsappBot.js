@@ -41,6 +41,7 @@ Reglas importantes:
 {"accion": "agendar", "cliente": "NombreCompletoReal", "barbero": "NombreBarbero", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM", "telefono": "NumeroDeTelefonoReal"}
 9. REGLA DE DESPEDIDA: Si el cliente simplemente agradece o se despide, solo respóndele: "Con mucho gusto, lo que necesites estamos para servirles."
 (Solo pon el JSON cuando el cliente ya haya decidido todo y confirmado sus datos reales).
+10. RETRASOS (MUY IMPORTANTE): Si un cliente te escribe diciendo que va a llegar tarde a su cita (ej. "voy a llegar 15 minutos tarde", "llego en 10 min"), DEBES preguntarle su nombre y teléfono (si no lo tienes) y el tiempo exacto de retraso. Una vez te lo diga, responde EXACTAMENTE: "Permítame, te comunico a un asesor para ver si puede mover tu espacio para que llegues." y NO generes ningún JSON. Solo da esa respuesta.
 `;
 
 const waclient = new Client({
@@ -146,7 +147,7 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
     }
 
     const cfg = readConfig();
-    const serviciosInfo = (cfg.servicios||[]).map(s => s.nombre + ' (₡' + s.precio + ')').join(', ');
+    const serviciosInfo = (cfg.servicios||[]).map(s => s.nombre + ' (₡' + s.precio + ', Duración: ' + (s.duracion || '30 min') + ')').join(', ');
     
     const tzOpts = { timeZone: 'America/Costa_Rica' };
     const todayFormatter = new Intl.DateTimeFormat('en-CA', { ...tzOpts, year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -250,14 +251,22 @@ REGLA ESTRICTA DE HORARIOS: Para saber qué horas ofrecer en un día específico
         const actionData = JSON.parse(match[0]);
         botReply = botReply.replace(match[0], '').trim();
         
-        const pendingForPhone = (cfg.citas || []).filter(c => c.telefono === (actionData.telefono || phoneNumber) && (c.estado === 'Agendada' || c.estado === 'Pendiente'));
+        // Validate with getDisponibilidad
+        const { getDisponibilidad } = require('../utils/agenda');
+        const { slots } = getDisponibilidad(actionData.barbero, actionData.fecha, actionData.servicio, cfg);
         
-        if (pendingForPhone.length >= 2) {
-          botReply += '\
-\
-⚠️ Tienes el máximo de citas pendientes permitidas (2). Por favor, asiste o cancela tus citas actuales antes de agendar una nueva.';
+        if (!slots.includes(actionData.hora)) {
+          const fallbackMsg = `Disculpa, el espacio de las ${actionData.hora} ya no está disponible o no tiene suficiente tiempo libre para el servicio. Los horarios disponibles son: ${slots.slice(0, 8).join(', ')}. ¿Cuál prefieres?`;
+          botReply = fallbackMsg;
+          userConversations[from].push({ role: "assistant", content: botReply });
+          // No agendamos nada
         } else {
-          const newCita = {
+          const pendingForPhone = (cfg.citas || []).filter(c => c.telefono === (actionData.telefono || phoneNumber) && (c.estado === 'Agendada' || c.estado === 'Pendiente'));
+          
+          if (pendingForPhone.length >= 2) {
+            botReply += '\n\n⚠️ Tienes el máximo de citas pendientes permitidas (2). Por favor, asiste o cancela tus citas actuales antes de agendar una nueva.';
+          } else {
+            const newCita = {
             id: Date.now(),
             barbero: actionData.barbero,
             servicio: actionData.servicio,
@@ -292,6 +301,7 @@ REGLA ESTRICTA DE HORARIOS: Para saber qué horas ofrecer en un día específico
               waclient.sendMessage(telBarbero, msgB).catch(() => {});
             }
           } catch(notifErr) { console.error('Error notif barbero:', notifErr); }
+        }
         }
       } catch (err) {
         console.error('Error procesando agenda:', err);
