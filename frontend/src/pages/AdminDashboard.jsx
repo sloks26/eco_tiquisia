@@ -508,7 +508,7 @@ const SERVER_URL = window.location.origin;
 
 function BarberosList({ showToast }) {
   const [barberos, setBarberos] = useState([]);
-  useEffect(() => { fetch(`${API}/api/barberos`).then(r => r.json()).then(setBarberos).catch(() => {}); }, []);
+  useEffect(() => { fetch(`${API}/api/barberos`).then(r => r.json()).then(data => { if(data?.length) setBarberos(data.sort((a,b) => a.nombre.localeCompare(b.nombre))); }).catch(() => {}); }, []);
   const agregar = async () => {
     const r = await fetch(`${API}/api/barberos`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre: 'Nuevo Barbero', especialidad: 'Especialidad', sede: 'Vargas Araya', descripcion: 'Breve reseña del barbero' }) });
     const d = await r.json(); setBarberos(p => [...p, d]); showToast('Barbero agregado');
