@@ -246,7 +246,7 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
 
     let botReply = response.choices[0].message.content;
 
-    const agendarRegex = /\\{"accion":\\s*"agendar".*\\}/i;
+    const agendarRegex = /\{[\s\n]*"accion"[\s\n]*:[\s\n]*"agendar"[\s\S]*\}/i;
     const match = botReply.match(agendarRegex);
     if (match) {
       try {
