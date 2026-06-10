@@ -33,6 +33,7 @@ PASO 5 (SERVICIO): Si elige Vargas Araya o Lourdes, pregúntale: "¿Qué servici
 PASO 6 (BARBERO): Una vez elegido el servicio, pregúntale: "¿Le gustaría agendar con algún barbero en específico o le indico los nombres de los barberos?"
 PASO 7 (FECHA): Cuando elija barbero, pregúntale: "¿Para qué fecha o día le gustaría agendar su cita?"
 PASO 8 (REVISIÓN DE AGENDA Y CONFIRMACIÓN): Cuando el cliente te dé fecha y hora, REVISA la 'INFORMACION EXACTA DEL SISTEMA' abajo:
+- REGLA DE FECHA: Si el cliente te da una hora (ej. "9:00 AM") pero NO te ha dicho explícitamente para qué fecha o día es, DEBES preguntarle la fecha PRIMERO. NO confirmes ni rechaces la hora hasta que sepas la fecha.
 - REGLA DE DISPONIBILIDAD: El sistema ya ha eliminado automáticamente las horas pasadas de la lista. Simplemente lee la lista de horas libres que te doy abajo para la fecha que pidió el cliente. Compara la hora que pide el cliente de forma inteligente con la lista de horas libres (ej. '3:00 pm', '3 pm' o '15:00' significan '03:00 PM'). Si la hora solicitada SÍ está en la lista de disponibles, dile: "Su cita ha sido agendada en nuestro sistema. Gracias por confiar en nuestros servicios." ¡PROHIBIDO decirle que la hora ya pasó o que está ocupada si realmente aparece en tu lista de espacios disponibles! SOLO si de verdad la hora solicitada NO existe en la lista de horas libres, dile: "Lo siento mucho don/doña [Nombre], pero esa hora no se encuentra disponible. Le paso la agenda de [Barbero] para ver si le gustaría escoger otra hora: [lista EXACTA de horas libres sin omitir NINGUNA]."
 INMEDIATAMENTE, al final de tu mensaje, incluye el JSON OBLIGATORIO con este formato:
 {"accion": "agendar", "cliente": "NombreCompletoReal", "barbero": "NombreBarbero", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM", "telefono": "NumeroDeTelefonoReal"}
@@ -214,8 +215,9 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
 
     for (const b of (cfg.barberos || [])) {
        disponibilidadPorBarbero += `\n- Barbero ${b.nombre} | Sede: ${b.sede || 'Vargas Araya'}`;
-       for (let i = 0; i < 7; i++) {
-         const loopDate = new Date(Date.now() + i * 86400000); // 24h intervals for 7 days
+       for (let i = 0; i < 15; i++) {
+         const loopDate = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Costa_Rica' }));
+         loopDate.setDate(loopDate.getDate() + i);
          const dStr = new Intl.DateTimeFormat('en-CA', { ...tzOpts, year: 'numeric', month: '2-digit', day: '2-digit' }).format(loopDate);
          
          let dayName = '';
@@ -240,7 +242,7 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
 
     contextPrompt += `\n\nHORARIO GENERAL DE LA BARBERÍA:\n- Lunes a Sábado: ${startReg} a ${endReg}\n- Domingos: ${cerrarDomingos ? 'CERRADO' : startDom + ' a ' + endDom}`;
 
-    contextPrompt += `\n\nINFORMACION EXACTA DEL SISTEMA:\n- Fecha de Hoy: ${todayStr} (${isTodaySunday ? 'Domingo' : 'Día de semana'})\n- Hora Actual Local: ${currentTimeStr}\n- Servicios: ${serviciosInfo}\n- Disponibilidad Exacta por Barbero (Próximos 7 días):\n${disponibilidadPorBarbero}\n\nREGLA ESTRICTA DE HORARIOS: Lee DIRECTAMENTE de la lista de horarios EXACTOS que te acabo de dar para los próximos 7 días. NO ofrezcas ningún otro horario. NO inventes horarios. Si la lista dice 'SIN ESPACIO / CERRADO', diles que no hay disponibilidad ese día.`;
+    contextPrompt += `\n\nINFORMACION EXACTA DEL SISTEMA:\n- Fecha de Hoy: ${todayStr} (${isTodaySunday ? 'Domingo' : 'Día de semana'})\n- Hora Actual Local: ${currentTimeStr}\n- Servicios: ${serviciosInfo}\n- Disponibilidad Exacta por Barbero (Próximos 15 días):\n${disponibilidadPorBarbero}\n\nREGLA ESTRICTA DE HORARIOS: Lee DIRECTAMENTE de la lista de horarios EXACTOS que te acabo de dar para los próximos 15 días. NO ofrezcas ningún otro horario. NO inventes horarios. Si la lista dice 'SIN ESPACIO / CERRADO', diles que no hay disponibilidad ese día.`;
 
     if (!userConversations[from]) userConversations[from] = [{ role: 'system', content: contextPrompt }];
     else userConversations[from][0].content = contextPrompt;
