@@ -279,10 +279,13 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
           if (pendingForPhone.length >= 2) {
             botReply += '\n\n⚠️ Tienes el máximo de citas pendientes permitidas (2). Por favor, asiste o cancela tus citas actuales antes de agendar una nueva.';
           } else {
+            const actualBarbero = (cfg.barberos || []).find(b => b.nombre.toLowerCase() === actionData.barbero.toLowerCase())?.nombre || actionData.barbero;
+            const actualServicio = (cfg.servicios || []).find(s => s.nombre.toLowerCase() === actionData.servicio.toLowerCase())?.nombre || actionData.servicio;
+
             const newCita = {
             id: Date.now(),
-            barbero: actionData.barbero,
-            servicio: actionData.servicio,
+            barbero: actualBarbero,
+            servicio: actualServicio,
             fecha: actionData.fecha + ' ' + actionData.hora,
             cliente: actionData.cliente && actionData.cliente.length > 2 ? actionData.cliente : 'Cliente Anónimo',
             telefono: actionData.telefono || phoneNumber,

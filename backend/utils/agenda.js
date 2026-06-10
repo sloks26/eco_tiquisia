@@ -36,15 +36,15 @@ const getDisponibilidad = (barbero, fecha, servicioNombre, cfg) => {
   // Find duration of requested service
   let requestedDuration = 30;
   if (servicioNombre) {
-    const s = (cfg.servicios || []).find(x => x.nombre === servicioNombre);
+    const s = (cfg.servicios || []).find(x => x.nombre.toLowerCase() === servicioNombre.toLowerCase());
     if (s && s.duracion) requestedDuration = parseDuracion(s.duracion);
   }
 
   // Get occupied intervals for the barber on that day
-  const ocupadasCitas = (cfg.citas || []).filter(c => c.barbero === barbero && c.fecha && c.fecha.startsWith(fecha) && c.estado !== 'Cancelada');
+  const ocupadasCitas = (cfg.citas || []).filter(c => c.barbero.toLowerCase() === barbero.toLowerCase() && c.fecha && c.fecha.startsWith(fecha) && c.estado !== 'Cancelada');
   const occupiedIntervals = ocupadasCitas.map(c => {
     const sTime = slotToMinutes(c.fecha.split(' ')[1] + ' ' + c.fecha.split(' ')[2]); 
-    const s = (cfg.servicios || []).find(x => x.nombre === c.servicio);
+    const s = (cfg.servicios || []).find(x => x.nombre.toLowerCase() === c.servicio.toLowerCase());
     const dur = s ? parseDuracion(s.duracion) : 30;
     return { start: sTime, end: sTime + dur, isCita: true, original: c.fecha.split(' ')[1] + ' ' + c.fecha.split(' ')[2] };
   });
