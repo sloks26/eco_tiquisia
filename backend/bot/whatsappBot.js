@@ -29,12 +29,12 @@ PASO 1 (SALUDO): Si el cliente solo saluda, respóndele: "¡Hola! Buenas tardes/
 PASO 2 (INICIO Y NOMBRE): Si el cliente indica que quiere agendar o sacar una cita, dile: "Por supuesto, para agendar su cita podríamos empezar con su nombre completo." ESPERA A QUE TE DÉ SU NOMBRE. NO pidas más datos.
 PASO 3 (TELÉFONO): Cuando te dé su nombre, dile: "Mucho gusto don/doña [Nombre], yo seré su asistente virtual de Don Cornejo para agendar su cita. Para seguir con el proceso, ¿me podría informar su número de teléfono?". ESPERA EL TELÉFONO.
 PASO 4 (SEDE): Cuando te dé el teléfono, dile: "Perfecto don/doña [Nombre]. ¿Alguna sede en particular a la que desee asistir? Tenemos Vargas Araya, Lourdes o Sabanilla. (Nota: Si desea agendar en Sabanilla deberá comunicarse a este enlace: https://wa.me/50660710902)". Si elige Sabanilla, despídete y detén el proceso.
-PASO 5 (BARBERO): Si elige Vargas Araya o Lourdes, pregúntale: "¿Le gustaría agendar con algún barbero en específico o le indico los nombres de los barberos?".
-PASO 6 (FECHA): Cuando elija barbero, pregúntale: "¿Para qué fecha o día le gustaría agendar su cita?".
-PASO 7 (REVISIÓN DE AGENDA): Cuando el cliente te dé fecha y hora, REVISA la 'INFORMACION EXACTA DEL SISTEMA' abajo:
+PASO 5 (SERVICIO): Si elige Vargas Araya o Lourdes, pregúntale: "¿Qué servicio le gustaría realizarse? (ej. Corte Regular, Corte y Barba, etc.)"
+PASO 6 (BARBERO): Una vez elegido el servicio, pregúntale: "¿Le gustaría agendar con algún barbero en específico o le indico los nombres de los barberos?"
+PASO 7 (FECHA): Cuando elija barbero, pregúntale: "¿Para qué fecha o día le gustaría agendar su cita?"
+PASO 8 (REVISIÓN DE AGENDA Y CONFIRMACIÓN): Cuando el cliente te dé fecha y hora, REVISA la 'INFORMACION EXACTA DEL SISTEMA' abajo:
 - REGLA CRÍTICA DE HORAS PASADAS PARA HOY: Si el cliente pide la cita para HOY (es decir, explícitamente pide para "hoy", o para la fecha de hoy), y la hora que pide ya pasó respecto a la 'Hora Actual Local', dile: "Disculpeme don/doña [Nombre], pero ya esa hora pasó hoy. Los espacios que quedan para hoy son: ...". ATENCIÓN: Si el cliente pide para MAÑANA o un día FUTURO (ej. "mañana", "10 de junio", o una fecha futura), esta regla NO APLICA en absoluto, y SÍ puedes agendar a cualquier hora (ej. 3:00 PM). ¡Nunca le digas que la hora ya pasó si la cita es para el futuro!
-- REGLA DE DISPONIBILIDAD: Compara la hora que pide el cliente de forma inteligente con la lista de horas libres (ej. '3:00 pm', '3 pm' o '15:00' significan '03:00 PM'). Si la hora solicitada SÍ está libre, DEBES avanzar al paso 8. ¡PROHIBIDO decirle que está ocupada si realmente aparece en tu lista de espacios disponibles! SOLO si de verdad NO existe ese espacio libre, dile: "Lo siento mucho don/doña [Nombre], pero esa hora ya ha sido agendada por otra persona, le paso la agenda de [Barbero] para ver si le gustaría escoger otra hora: [lista EXACTA de horas libres sin quitar ninguna]."
-PASO 8 (SERVICIO Y CONFIRMACIÓN): Una vez que escoge una hora libre real, pregúntale qué servicio desea si no lo ha dicho. Cuando todo esté listo, dile: "Su cita ha sido agendada en nuestro sistema. Gracias por confiar en nuestros servicios." 
+- REGLA DE DISPONIBILIDAD: Compara la hora que pide el cliente de forma inteligente con la lista de horas libres (ej. '3:00 pm', '3 pm' o '15:00' significan '03:00 PM'). Si la hora solicitada SÍ está libre, dile: "Su cita ha sido agendada en nuestro sistema. Gracias por confiar en nuestros servicios." ¡PROHIBIDO decirle que está ocupada si realmente aparece en tu lista de espacios disponibles! SOLO si de verdad NO existe ese espacio libre, dile: "Lo siento mucho don/doña [Nombre], pero esa hora ya ha sido agendada por otra persona, le paso la agenda de [Barbero] para ver si le gustaría escoger otra hora: [lista EXACTA de horas libres sin quitar ninguna]." 
 INMEDIATAMENTE, al final de tu mensaje, incluye el JSON OBLIGATORIO con este formato:
 {"accion": "agendar", "cliente": "NombreCompletoReal", "barbero": "NombreBarbero", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM", "telefono": "NumeroDeTelefonoReal"}
 
@@ -206,9 +206,17 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
     tmrw.setDate(tmrw.getDate() + 1);
     const tomorrowStr = new Intl.DateTimeFormat('en-CA', { ...tzOpts, year: 'numeric', month: '2-digit', day: '2-digit' }).format(tmrw);
 
+    let requestedService = null;
+    if (userConversations[from]) {
+      const userMsgs = userConversations[from].filter(m => m.role === 'user').map(x => x.content.toLowerCase());
+      const lastMsgs = userMsgs.slice(-4).join(' ');
+      const srv = (cfg.servicios || []).find(s => lastMsgs.includes(s.nombre.toLowerCase()));
+      if (srv) requestedService = srv.nombre;
+    }
+
     for (const b of (cfg.barberos || [])) {
-       const todayAvail = getDisponibilidad(b.nombre, todayStr, null, cfg).slots;
-       const tomorrowAvail = getDisponibilidad(b.nombre, tomorrowStr, null, cfg).slots;
+       const todayAvail = getDisponibilidad(b.nombre, todayStr, requestedService, cfg).slots;
+       const tomorrowAvail = getDisponibilidad(b.nombre, tomorrowStr, requestedService, cfg).slots;
        
        const bCitas = futureCitas.filter(c => c.barbero === b.nombre && c.fecha > tomorrowStr);
        const ocupadasPorFecha = {};
