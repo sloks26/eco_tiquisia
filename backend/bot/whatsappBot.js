@@ -33,7 +33,7 @@ PASO 5 (BARBERO): Si elige Vargas Araya o Lourdes, pregúntale: "¿Le gustaría 
 PASO 6 (FECHA): Cuando elija barbero, pregúntale: "¿Para qué fecha o día le gustaría agendar su cita?".
 PASO 7 (REVISIÓN DE AGENDA): Cuando el cliente te dé fecha y hora, REVISA la 'INFORMACION EXACTA DEL SISTEMA' abajo:
 - REGLA CRÍTICA DE HORAS PASADAS PARA HOY: Revisa la fecha de la cita. Si el cliente pide la cita para HOY, y la hora que pide ya pasó respecto a la 'Hora Actual Local', dile: "Disculpeme don/doña [Nombre], pero ya esa hora pasó hoy. Los espacios que quedan para hoy son: ...". ATENCIÓN: Si el cliente pide la cita para MAÑANA o un día FUTURO (ej. otro día del mes), esta regla NO APLICA, y sí puedes agendar a horas de la tarde o mañana sin importar la hora actual.
-- Si la hora y fecha están ocupadas o el barbero no está, dile: "Lo siento mucho don/doña [Nombre], pero esa hora ya ha sido agendada por otra persona, pero le paso la agenda de [Barbero] para ver si le gustaría escoger otra hora: [horas libres]. O si prefiere agendar con otro barbero a esa hora, me indica."
+- REGLA DE DISPONIBILIDAD: Revisa la lista de horas libres. Si la hora solicitada (ej. 6 PM) SÍ está en la lista de horas libres, avanza al paso 8. SOLO si NO está en la lista de horas libres (o si dice SIN ESPACIO), dile: "Lo siento mucho don/doña [Nombre], pero esa hora ya ha sido agendada por otra persona, le paso la agenda de [Barbero] para ver si le gustaría escoger otra hora: [horas libres]. O si prefiere agendar con otro barbero a esa hora, me indica."
 PASO 8 (SERVICIO Y CONFIRMACIÓN): Una vez que escoge una hora libre real, pregúntale qué servicio desea si no lo ha dicho. Cuando todo esté listo, dile: "Su cita ha sido agendada en nuestro sistema. Gracias por confiar en nuestros servicios." 
 INMEDIATAMENTE, al final de tu mensaje, incluye el JSON OBLIGATORIO con este formato:
 {"accion": "agendar", "cliente": "NombreCompletoReal", "barbero": "NombreBarbero", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM", "telefono": "NumeroDeTelefonoReal"}
@@ -325,6 +325,13 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
     userConversations[from].push({ role: 'assistant', content: botReply });
     if (!botState.lastBotReplies[from]) botState.lastBotReplies[from] = [];
     botState.lastBotReplies[from].push(botReply.trim());
+    
+    try {
+      const chat = await msg.getChat();
+      await chat.sendStateTyping();
+      await new Promise(r => setTimeout(r, 2000));
+    } catch(e) {}
+    
     await waclient.sendMessage(from, botReply, { linkPreview: false });
   } catch (error) {
     console.error('Error al procesar mensaje:', error);
