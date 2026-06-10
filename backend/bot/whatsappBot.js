@@ -32,7 +32,7 @@ PASO 4 (SEDE): Cuando te dé el teléfono, dile: "Perfecto don/doña [Nombre]. �
 PASO 5 (BARBERO): Si elige Vargas Araya o Lourdes, pregúntale: "¿Le gustaría agendar con algún barbero en específico o le indico los nombres de los barberos?".
 PASO 6 (FECHA): Cuando elija barbero, pregúntale: "¿Para qué fecha o día le gustaría agendar su cita?".
 PASO 7 (REVISIÓN DE AGENDA): Cuando el cliente te dé fecha y hora, REVISA la 'INFORMACION EXACTA DEL SISTEMA' abajo:
-- REGLA CRÍTICA DE HORAS PASADAS: Revisa la 'Hora Actual Local'. Si el cliente pide hoy a una hora que ya pasó (ej. pide a las 10:00am pero son las 11:00am), dile amablemente: "Disculpeme don/doña [Nombre], pero ya esa hora pasó y agendaríamos a partir de las [Hora actual + tiempo] en adelante. Los espacios son: ..."
+- REGLA CRÍTICA DE HORAS PASADAS PARA HOY: Revisa la fecha de la cita. Si el cliente pide la cita para HOY, y la hora que pide ya pasó respecto a la 'Hora Actual Local', dile: "Disculpeme don/doña [Nombre], pero ya esa hora pasó hoy. Los espacios que quedan para hoy son: ...". ATENCIÓN: Si el cliente pide la cita para MAÑANA o un día FUTURO (ej. otro día del mes), esta regla NO APLICA, y sí puedes agendar a horas de la tarde o mañana sin importar la hora actual.
 - Si la hora y fecha están ocupadas o el barbero no está, dile: "Lo siento mucho don/doña [Nombre], pero esa hora ya ha sido agendada por otra persona, pero le paso la agenda de [Barbero] para ver si le gustaría escoger otra hora: [horas libres]. O si prefiere agendar con otro barbero a esa hora, me indica."
 PASO 8 (SERVICIO Y CONFIRMACIÓN): Una vez que escoge una hora libre real, pregúntale qué servicio desea si no lo ha dicho. Cuando todo esté listo, dile: "Su cita ha sido agendada en nuestro sistema. Gracias por confiar en nuestros servicios." 
 INMEDIATAMENTE, al final de tu mensaje, incluye el JSON OBLIGATORIO con este formato:
@@ -229,7 +229,7 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
        }
        if (!ocupadasFuturas) ocupadasFuturas = 'Ninguna';
        
-       disponibilidadPorBarbero += `\n- Barbero ${b.nombre} (${b.especialidad}) | Sede: ${b.sede || 'Vargas Araya'}`;
+       disponibilidadPorBarbero += `\n- Barbero ${b.nombre} | Sede: ${b.sede || 'Vargas Araya'}`;
        disponibilidadPorBarbero += `\n   > HOY (${todayStr}): ${todayAvail.length ? todayAvail.join(', ') : 'SIN ESPACIO / CERRADO'}`;
        disponibilidadPorBarbero += `\n   > MAÑANA (${tomorrowStr}): ${tomorrowAvail.length ? tomorrowAvail.join(', ') : 'SIN ESPACIO / CERRADO'}`;
        disponibilidadPorBarbero += `\n   > Citas ocupadas después de mañana: ${ocupadasFuturas}\n`;
