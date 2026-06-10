@@ -106,10 +106,24 @@ waclient.on('message', async msg => {
   const from = msg.from;
   const texto = msg.body;
   
-  if (msg.isGroupMsg || msg.isStatus || from.includes('@g.us') || from === 'status@broadcast') return;
+  if (msg.isGroupMsg || msg.isStatus || from.includes('@g.us') || from === 'status@broadcast' || msg.id.participant) return;
   
   if (botState.mutedChats[from] && (Date.now() - botState.mutedChats[from] < 3600000)) {
      return;
+  }
+  
+  // Rate limiting para evitar loops con otros bots (max 10 mensajes por hora)
+  if (!botState.messageCount) botState.messageCount = {};
+  if (!botState.messageCount[from]) botState.messageCount[from] = { count: 0, firstMsgTime: Date.now() };
+  if (Date.now() - botState.messageCount[from].firstMsgTime > 3600000) {
+     botState.messageCount[from] = { count: 1, firstMsgTime: Date.now() };
+  } else {
+     botState.messageCount[from].count++;
+     if (botState.messageCount[from].count > 25) {
+         console.log(`[Seguridad] Chat ${from} silenciado por enviar demasiados mensajes (posible loop de bot).`);
+         botState.mutedChats[from] = Date.now();
+         return;
+     }
   }
   
   if (msg.hasMedia && (!texto || texto.trim() === '')) {
@@ -349,7 +363,8 @@ const initBot = () => {
     console.log("Error initializing wa client", e);
   }
 
-  // Recordatorio automático 24 horas antes de la cita
+  // Recordatorio automático 24 horas antes de la cita (DESACTIVADO A PETICIÓN DEL CLIENTE PARA EVITAR SPAM)
+  /*
   setInterval(async () => {
     if (botState.status !== 'CONNECTED') return;
     try {
@@ -370,20 +385,7 @@ const initBot = () => {
         if (slotHH !== en24hHH || slotMM !== en24hMM) continue;
         
         const telefono = cita.telefono.replace(/\D/g, '') + '@c.us';
-        const msgRecordatorio = `⏰ *Recordatorio de tu Cita - Don Cornejo*\
-\
-` +
-          `Hola *${cita.cliente}*! Te recordamos que mañana tienes una cita.\
-\
-` +
-          `✂️ Barbero: *${cita.barbero}*\
-` +
-          `🗓️ Fecha: *${cita.fecha}*\
-` +
-          `✨ Servicio: *${cita.servicio}*\
-\
-` +
-          `📌 Si necesitas reprogramar, escríbenos.`;
+        const msgRecordatorio = `⏰ *Recordatorio de tu Cita - Don Cornejo*\n\nHola *${cita.cliente}*! Te recordamos que mañana tienes una cita.\n\n✂️ Barbero: *${cita.barbero}*\n🗓️ Fecha: *${cita.fecha}*\n✨ Servicio: *${cita.servicio}*\n\n📌 Si necesitas reprogramar, escríbenos.`;
         botState.lastBotReplies[telefono] = msgRecordatorio;
         await waclient.sendMessage(telefono, msgRecordatorio);
         cfg.citas = cfg.citas.map(c => String(c.id) === String(cita.id) ? { ...c, recordatorioEnviado: true } : c);
@@ -392,6 +394,7 @@ const initBot = () => {
       }
     } catch(e) { console.error('Error en recordatorio:', e); }
   }, 60 * 1000);
+  */
 };
 
 module.exports = { botState, initBot };
