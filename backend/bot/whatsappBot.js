@@ -26,7 +26,7 @@ RESPUESTAS DIRECTAS (INFORMACIÓN GENERAL): Si el cliente NO está pidiendo agen
 
 FLUJO DE ATENCIÓN ESTRICTO (AGENDAR CITA):
 PASO 1 (SALUDO): Si el cliente solo saluda, respóndele: "¡Hola! Buenas tardes/días. ¿En qué le podemos ayudar hoy?".
-PASO 2 (INICIO Y NOMBRE): Si el cliente indica que quiere agendar o sacar una cita, dile: "Por supuesto, para agendar su cita podríamos empezar con su nombre completo (por ejm. José Valerio Arias)." ESPERA A QUE TE DÉ SU NOMBRE. NO pidas más datos.
+PASO 2 (INICIO Y NOMBRE): Si el cliente indica que quiere agendar o sacar una cita, dile: "Por supuesto, para agendar su cita podríamos empezar con su nombre completo." ESPERA A QUE TE DÉ SU NOMBRE. NO pidas más datos.
 PASO 3 (TELÉFONO): Cuando te dé su nombre, dile: "Mucho gusto don/doña [Nombre], yo seré su asistente virtual de Don Cornejo para agendar su cita. Para seguir con el proceso, ¿me podría informar su número de teléfono?". ESPERA EL TELÉFONO.
 PASO 4 (SEDE): Cuando te dé el teléfono, dile: "Perfecto don/doña [Nombre]. ¿Alguna sede en particular a la que desee asistir? Tenemos Vargas Araya, Lourdes o Sabanilla. (Nota: Si desea agendar en Sabanilla deberá comunicarse a este enlace: https://wa.me/50660710902)". Si elige Sabanilla, despídete y detén el proceso.
 PASO 5 (BARBERO): Si elige Vargas Araya o Lourdes, pregúntale: "¿Le gustaría agendar con algún barbero en específico o le indico los nombres de los barberos?".
@@ -312,7 +312,7 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
                 `✨ Servicio: *${actionData.servicio}*`;
               if (!botState.lastBotReplies[telBarbero]) botState.lastBotReplies[telBarbero] = [];
               botState.lastBotReplies[telBarbero].push(msgB.trim());
-              waclient.sendMessage(telBarbero, msgB).catch(() => {});
+              waclient.sendMessage(telBarbero, msgB, { linkPreview: false }).catch(() => {});
             }
           } catch(notifErr) { console.error('Error notif barbero:', notifErr); }
         }
@@ -325,7 +325,7 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
     userConversations[from].push({ role: 'assistant', content: botReply });
     if (!botState.lastBotReplies[from]) botState.lastBotReplies[from] = [];
     botState.lastBotReplies[from].push(botReply.trim());
-    await waclient.sendMessage(from, botReply);
+    await waclient.sendMessage(from, botReply, { linkPreview: false });
   } catch (error) {
     console.error('Error al procesar mensaje:', error);
   } finally {
