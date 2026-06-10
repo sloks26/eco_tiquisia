@@ -363,38 +363,37 @@ const initBot = () => {
     console.log("Error initializing wa client", e);
   }
 
-  // Recordatorio automático 24 horas antes de la cita (DESACTIVADO A PETICIÓN DEL CLIENTE PARA EVITAR SPAM)
-  /*
+  // Recordatorio a las 9:00 AM del día anterior
   setInterval(async () => {
     if (botState.status !== 'CONNECTED') return;
     try {
       const cfg = readConfig();
       const nowCR = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Costa_Rica' }));
-      const en24h = new Date(nowCR.getTime() + 24 * 60 * 60 * 1000);
-      const en24hStr = en24h.toISOString().split('T')[0];
-      const en24hHH = en24h.getHours().toString().padStart(2,'0');
-      const en24hMM = en24h.getMinutes().toString().padStart(2,'0');
+      
+      // Solo enviar recordatorios si son las 9:00 AM en CR (verificamos margen de 5 mins por si el servidor se retrasa)
+      if (nowCR.getHours() === 9 && nowCR.getMinutes() <= 5) {
+        const tomorrow = new Date(nowCR.getTime() + 24 * 60 * 60 * 1000);
+        const tomorrowStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Costa_Rica', year: 'numeric', month: '2-digit', day: '2-digit' }).format(tomorrow);
 
-      for (const cita of (cfg.citas || [])) {
-        if (cita.recordatorioEnviado || !cita.telefono || !cita.fecha) continue;
-        const [fechaParte, ...horaParts] = cita.fecha.split(' ');
-        if (fechaParte !== en24hStr) continue;
-        const horaStr = horaParts.join(' '); 
-        const slotHH = horaStr.slice(0,2);
-        const slotMM = horaStr.slice(3,5);
-        if (slotHH !== en24hHH || slotMM !== en24hMM) continue;
-        
-        const telefono = cita.telefono.replace(/\D/g, '') + '@c.us';
-        const msgRecordatorio = `⏰ *Recordatorio de tu Cita - Don Cornejo*\n\nHola *${cita.cliente}*! Te recordamos que mañana tienes una cita.\n\n✂️ Barbero: *${cita.barbero}*\n🗓️ Fecha: *${cita.fecha}*\n✨ Servicio: *${cita.servicio}*\n\n📌 Si necesitas reprogramar, escríbenos.`;
-        botState.lastBotReplies[telefono] = msgRecordatorio;
-        await waclient.sendMessage(telefono, msgRecordatorio);
-        cfg.citas = cfg.citas.map(c => String(c.id) === String(cita.id) ? { ...c, recordatorioEnviado: true } : c);
-        saveConfig(cfg);
-        console.log(`📅 Recordatorio enviado a ${cita.cliente} para cita del ${cita.fecha}`);
+        let modified = false;
+        for (const cita of (cfg.citas || [])) {
+          if (cita.recordatorioEnviado || !cita.telefono || !cita.fecha || cita.estado === 'Cancelada' || cita.estado === 'Completada') continue;
+          
+          const [fechaParte] = cita.fecha.split(' ');
+          if (fechaParte === tomorrowStr) {
+            const telefono = cita.telefono.replace(/\D/g, '') + '@c.us';
+            const msgRecordatorio = `⏰ *Recordatorio de tu Cita - Don Cornejo*\n\nHola *${cita.cliente}*! Te recordamos que mañana tienes una cita.\n\n✂️ Barbero: *${cita.barbero}*\n🗓️ Fecha: *${cita.fecha}*\n✨ Servicio: *${cita.servicio}*\n\n📌 Si necesitas reprogramar, escríbenos.`;
+            botState.lastBotReplies[telefono] = msgRecordatorio;
+            await waclient.sendMessage(telefono, msgRecordatorio);
+            cita.recordatorioEnviado = true;
+            modified = true;
+            console.log(`📅 Recordatorio de 9:00AM enviado a ${cita.cliente} para cita del ${cita.fecha}`);
+          }
+        }
+        if (modified) saveConfig(cfg);
       }
     } catch(e) { console.error('Error en recordatorio:', e); }
   }, 60 * 1000);
-  */
 };
 
 module.exports = { botState, initBot };
