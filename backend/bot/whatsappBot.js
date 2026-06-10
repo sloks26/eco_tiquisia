@@ -25,7 +25,7 @@ RESPUESTAS DIRECTAS (INFORMACIÓN GENERAL): Si el cliente NO está pidiendo agen
 - Si pregunta por la AGENDA DE UN BARBERO (ej. "¿Qué campos tiene Andrey?"): Envíale ÚNICAMENTE las horas libres de ese barbero para ese día. NO le cuentes a qué horas está ocupado. Ejemplo: "Con gusto, los espacios disponibles de Andrey para hoy son: 10:00 AM, 11:30 AM, 02:00 PM".
 
 FLUJO DE ATENCIÓN ESTRICTO (AGENDAR CITA):
-PASO 1 (SALUDO): Si el cliente solo saluda, respóndele: "¡Hola! Buenas tardes/días. ¿En qué le podemos ayudar hoy?".
+PASO 1 (SALUDO): Si el cliente solo saluda, respóndele saludando amablemente: "¡Hola! [SALUDO_TIEMPO] ¿En qué le podemos ayudar hoy?".
 PASO 2 (INICIO Y NOMBRE): Si el cliente indica que quiere agendar o sacar una cita, dile: "Por supuesto, para agendar su cita podríamos empezar con su nombre completo." ESPERA A QUE TE DÉ SU NOMBRE. NO pidas más datos.
 PASO 3 (TELÉFONO): Cuando te dé su nombre, dile: "Mucho gusto don/doña [Nombre], yo seré su asistente virtual de Don Cornejo para agendar su cita. Para seguir con el proceso, ¿me podría informar su número de teléfono?". ESPERA EL TELÉFONO.
 PASO 4 (SEDE): Cuando te dé el teléfono, dile: "Perfecto don/doña [Nombre]. ¿Alguna sede en particular a la que desee asistir? Tenemos Vargas Araya, Lourdes o Sabanilla. (Nota: Si desea agendar en Sabanilla deberá comunicarse a este enlace: https://wa.me/50660710902)". Si elige Sabanilla, despídete y detén el proceso.
@@ -33,7 +33,7 @@ PASO 5 (SERVICIO): Si elige Vargas Araya o Lourdes, pregúntale: "¿Qué servici
 PASO 6 (BARBERO): Una vez elegido el servicio, pregúntale: "¿Le gustaría agendar con algún barbero en específico o le indico los nombres de los barberos?"
 PASO 7 (FECHA): Cuando elija barbero, pregúntale: "¿Para qué fecha o día le gustaría agendar su cita?"
 PASO 8 (REVISIÓN DE AGENDA Y CONFIRMACIÓN): Cuando el cliente te dé fecha y hora, REVISA la 'INFORMACION EXACTA DEL SISTEMA' abajo:
-- REGLA DE DISPONIBILIDAD: El sistema ya ha eliminado automáticamente las horas pasadas de la lista. Simplemente lee la lista de horas libres que te doy abajo para HOY o MAÑANA. Compara la hora que pide el cliente de forma inteligente con la lista de horas libres (ej. '3:00 pm', '3 pm' o '15:00' significan '03:00 PM'). Si la hora solicitada SÍ está en la lista de disponibles, dile: "Su cita ha sido agendada en nuestro sistema. Gracias por confiar en nuestros servicios." ¡PROHIBIDO decirle que la hora ya pasó o que está ocupada si realmente aparece en tu lista de espacios disponibles! SOLO si de verdad la hora solicitada NO existe en la lista de horas libres, dile: "Lo siento mucho don/doña [Nombre], pero esa hora no se encuentra disponible. Le paso la agenda de [Barbero] para ver si le gustaría escoger otra hora: [lista EXACTA de horas libres sin omitir NINGUNA]."
+- REGLA DE DISPONIBILIDAD: El sistema ya ha eliminado automáticamente las horas pasadas de la lista. Simplemente lee la lista de horas libres que te doy abajo para la fecha que pidió el cliente. Compara la hora que pide el cliente de forma inteligente con la lista de horas libres (ej. '3:00 pm', '3 pm' o '15:00' significan '03:00 PM'). Si la hora solicitada SÍ está en la lista de disponibles, dile: "Su cita ha sido agendada en nuestro sistema. Gracias por confiar en nuestros servicios." ¡PROHIBIDO decirle que la hora ya pasó o que está ocupada si realmente aparece en tu lista de espacios disponibles! SOLO si de verdad la hora solicitada NO existe en la lista de horas libres, dile: "Lo siento mucho don/doña [Nombre], pero esa hora no se encuentra disponible. Le paso la agenda de [Barbero] para ver si le gustaría escoger otra hora: [lista EXACTA de horas libres sin omitir NINGUNA]."
 INMEDIATAMENTE, al final de tu mensaje, incluye el JSON OBLIGATORIO con este formato:
 {"accion": "agendar", "cliente": "NombreCompletoReal", "barbero": "NombreBarbero", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM", "telefono": "NumeroDeTelefonoReal"}
 
@@ -186,6 +186,12 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
     };
     const currentTimeStr = formatTime(nowMinutes);
     
+    let saludoDynamic = 'Buenos días';
+    if (currH >= 12 && currH < 18) saludoDynamic = 'Buenas tardes';
+    else if (currH >= 18) saludoDynamic = 'Buenas noches';
+    
+    contextPrompt = contextPrompt.replace('[SALUDO_TIEMPO]', saludoDynamic);
+    
     const getDuration = (servicioNombre) => {
       const serv = (cfg.servicios||[]).find(s => s.nombre === servicioNombre);
       if (!serv || !serv.duracion) return 30;
@@ -198,13 +204,6 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
 
     let disponibilidadPorBarbero = '';
     
-    // Calculate tomorrow's date string
-    const dateCR = new Date();
-    dateCR.setHours(dateCR.getHours() - 6); // Approximation for UTC to CR if droplet is UTC, but better use Intl
-    const tmrw = new Date();
-    tmrw.setDate(tmrw.getDate() + 1);
-    const tomorrowStr = new Intl.DateTimeFormat('en-CA', { ...tzOpts, year: 'numeric', month: '2-digit', day: '2-digit' }).format(tmrw);
-
     let requestedService = null;
     if (userConversations[from]) {
       const userMsgs = userConversations[from].filter(m => m.role === 'user').map(x => x.content.toLowerCase());
@@ -214,32 +213,23 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
     }
 
     for (const b of (cfg.barberos || [])) {
-       const todayAvail = getDisponibilidad(b.nombre, todayStr, requestedService, cfg).slots;
-       const tomorrowAvail = getDisponibilidad(b.nombre, tomorrowStr, requestedService, cfg).slots;
-       
-       const bCitas = futureCitas.filter(c => c.barbero === b.nombre && c.fecha > tomorrowStr);
-       const ocupadasPorFecha = {};
-       bCitas.forEach(c => {
-          const dateStr = c.fecha.split(' ')[0];
-          const timeStr = c.fecha.substring(11).trim();
-          const startM = slotToMinutes(timeStr);
-          const dur = getDuration(c.servicio);
-          const endM = startM + dur;
-          
-          if (!ocupadasPorFecha[dateStr]) ocupadasPorFecha[dateStr] = [];
-          ocupadasPorFecha[dateStr].push(`${formatTime(startM)} a ${formatTime(endM)}`);
-       });
-       
-       let ocupadasFuturas = '';
-       for (const [date, ranges] of Object.entries(ocupadasPorFecha)) {
-          ocupadasFuturas += `[${date}: ${ranges.join(', ')}] `;
-       }
-       if (!ocupadasFuturas) ocupadasFuturas = 'Ninguna';
-       
        disponibilidadPorBarbero += `\n- Barbero ${b.nombre} | Sede: ${b.sede || 'Vargas Araya'}`;
-       disponibilidadPorBarbero += `\n   > HOY (${todayStr}): ${todayAvail.length ? todayAvail.join(', ') : 'SIN ESPACIO / CERRADO'}`;
-       disponibilidadPorBarbero += `\n   > MAÑANA (${tomorrowStr}): ${tomorrowAvail.length ? tomorrowAvail.join(', ') : 'SIN ESPACIO / CERRADO'}`;
-       disponibilidadPorBarbero += `\n   > Citas ocupadas después de mañana: ${ocupadasFuturas}\n`;
+       for (let i = 0; i < 7; i++) {
+         const loopDate = new Date(Date.now() + i * 86400000); // 24h intervals for 7 days
+         const dStr = new Intl.DateTimeFormat('en-CA', { ...tzOpts, year: 'numeric', month: '2-digit', day: '2-digit' }).format(loopDate);
+         
+         let dayName = '';
+         if (i === 0) dayName = 'HOY';
+         else if (i === 1) dayName = 'MAÑANA';
+         else {
+           dayName = new Intl.DateTimeFormat('es-CR', { ...tzOpts, weekday: 'long' }).format(loopDate);
+           dayName = dayName.charAt(0).toUpperCase() + dayName.slice(1); // Capitalize
+         }
+
+         const avail = getDisponibilidad(b.nombre, dStr, requestedService, cfg).slots;
+         disponibilidadPorBarbero += `\n   > ${dayName} (${dStr}): ${avail.length ? avail.join(', ') : 'SIN ESPACIO / CERRADO'}`;
+       }
+       disponibilidadPorBarbero += '\n';
     }
 
     const startReg = (cfg.horarios && cfg.horarios.apertura) || '09:00 AM';
@@ -250,7 +240,7 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
 
     contextPrompt += `\n\nHORARIO GENERAL DE LA BARBERÍA:\n- Lunes a Sábado: ${startReg} a ${endReg}\n- Domingos: ${cerrarDomingos ? 'CERRADO' : startDom + ' a ' + endDom}`;
 
-    contextPrompt += `\n\nINFORMACION EXACTA DEL SISTEMA:\n- Fecha de Hoy: ${todayStr} (${isTodaySunday ? 'Domingo' : 'Día de semana'})\n- Hora Actual Local: ${currentTimeStr}\n- Servicios: ${serviciosInfo}\n- Disponibilidad Actual por Barbero:\n${disponibilidadPorBarbero}\n\nREGLA ESTRICTA DE HORARIOS: Si el cliente quiere cita para HOY o MAÑANA, lee DIRECTAMENTE de la lista de horarios en "HOY" o "MAÑANA" que te acabo de dar. NO ofrezcas ningún otro horario. NO inventes horarios. Si la lista dice 'SIN ESPACIO / CERRADO', diles que no hay disponibilidad ese día. Para fechas futuras, toma el Horario General y restale las "Citas ocupadas después de mañana".`;
+    contextPrompt += `\n\nINFORMACION EXACTA DEL SISTEMA:\n- Fecha de Hoy: ${todayStr} (${isTodaySunday ? 'Domingo' : 'Día de semana'})\n- Hora Actual Local: ${currentTimeStr}\n- Servicios: ${serviciosInfo}\n- Disponibilidad Exacta por Barbero (Próximos 7 días):\n${disponibilidadPorBarbero}\n\nREGLA ESTRICTA DE HORARIOS: Lee DIRECTAMENTE de la lista de horarios EXACTOS que te acabo de dar para los próximos 7 días. NO ofrezcas ningún otro horario. NO inventes horarios. Si la lista dice 'SIN ESPACIO / CERRADO', diles que no hay disponibilidad ese día.`;
 
     if (!userConversations[from]) userConversations[from] = [{ role: 'system', content: contextPrompt }];
     else userConversations[from][0].content = contextPrompt;
