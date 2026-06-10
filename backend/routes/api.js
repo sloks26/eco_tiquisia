@@ -323,18 +323,13 @@ router.get('/metricas', (_, res) => {
   });
 
   const grafica = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
+  for (let i = -3; i <= 3; i++) {
+    const tzOpts = { timeZone: 'America/Costa_Rica' };
+    const dStr = new Intl.DateTimeFormat('en-CA', { ...tzOpts, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + i * 86400000));
     
-    const yy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    const dateStr = `${yy}-${mm}-${dd}`;
-    
-    const label = `${d.getDate()}/${d.getMonth()+1}`;
+    const label = dStr.substring(8, 10) + '/' + dStr.substring(5, 7); // DD/MM
 
-    const citasDelDia = citas.filter(c => c.fecha && c.fecha.startsWith(dateStr));
+    const citasDelDia = citas.filter(c => c.fecha && c.fecha.startsWith(dStr));
     let ingresosDelDia = 0;
     citasDelDia.forEach(c => {
       const serv = servicios.find(s => s.nombre === c.servicio);
@@ -342,7 +337,7 @@ router.get('/metricas', (_, res) => {
     });
 
     grafica.push({
-      name: label,
+      name: i === 0 ? 'Hoy' : label,
       citas: citasDelDia.length,
       ingresos: ingresosDelDia
     });
