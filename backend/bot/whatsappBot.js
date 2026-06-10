@@ -274,7 +274,7 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
           userConversations[from].push({ role: "assistant", content: botReply });
           // No agendamos nada
         } else {
-          const pendingForPhone = (cfg.citas || []).filter(c => c.telefono === (actionData.telefono || phoneNumber) && (c.estado === 'Agendada' || c.estado === 'Pendiente'));
+          const pendingForPhone = (cfg.citas || []).filter(c => c.telefono === (actionData.telefono || phoneNumber) && (c.estado === 'Agendada' || c.estado === 'Pendiente' || c.estado === 'Confirmada'));
           
           if (pendingForPhone.length >= 2) {
             botReply += '\n\n⚠️ Tienes el máximo de citas pendientes permitidas (2). Por favor, asiste o cancela tus citas actuales antes de agendar una nueva.';
@@ -289,7 +289,7 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
             fecha: actionData.fecha + ' ' + actionData.hora,
             cliente: actionData.cliente && actionData.cliente.length > 2 ? actionData.cliente : 'Cliente Anónimo',
             telefono: actionData.telefono || phoneNumber,
-            estado: 'Agendada'
+            estado: 'Confirmada'
           };
           cfg.citas.push(newCita);
           saveConfig(cfg);

@@ -88,7 +88,7 @@ router.post('/citas', (req, res) => {
   
   const cfg = readConfig();
   
-  const pendingByPhone = (cfg.citas || []).filter(c => c.telefono === req.body.telefono && (c.estado === 'Agendada' || c.estado === 'Pendiente'));
+  const pendingByPhone = (cfg.citas || []).filter(c => c.telefono === req.body.telefono && (c.estado === 'Agendada' || c.estado === 'Pendiente' || c.estado === 'Confirmada'));
   if (pendingByPhone.length >= 2) {
     return res.status(403).json({ error: 'Este número ya tiene el máximo de citas pendientes (2). Comuníquese al WhatsApp.' });
   }

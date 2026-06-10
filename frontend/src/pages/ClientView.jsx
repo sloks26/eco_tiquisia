@@ -105,7 +105,7 @@ export default function ClientView() {
   }, [cita.fecha, cita.barbero]);
 
   const confirmarCita = async () => {
-    const payload = { ...cita, estado: 'Agendada', fecha: `${cita.fecha} ${cita.hora}`, cliente: cita.nombre };
+    const payload = { ...cita, estado: 'Confirmada', fecha: `${cita.fecha} ${cita.hora}`, cliente: cita.nombre };
     await fetch(`${API}/api/citas`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => {});
     setSuccess(true);
   };
