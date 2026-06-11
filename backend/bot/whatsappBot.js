@@ -25,7 +25,7 @@ RESPUESTAS DIRECTAS (INFORMACIÓN GENERAL): Si el cliente NO está pidiendo agen
 - Si pregunta por la AGENDA DE UN BARBERO (ej. "¿Qué campos tiene Andrey?"): Envíale ÚNICAMENTE las horas libres de ese barbero para ese día. NO le cuentes a qué horas está ocupado. Ejemplo: "Con gusto, los espacios disponibles de Andrey para hoy son: 10:00 AM, 11:30 AM, 02:00 PM".
 
 FLUJO DE ATENCIÓN ESTRICTO (AGENDAR CITA):
-PASO 1 (SALUDO): Si el cliente solo saluda, respóndele saludando amablemente: "¡Hola! [SALUDO_TIEMPO] ¿En qué le podemos ayudar hoy?".
+PASO 1 (SALUDO): Si el cliente solo saluda, respóndele saludando amablemente exactamente así: "¡[SALUDO_TIEMPO]! Soy el asistente virtual de Don Cornejo. Si quieres agendar una cita, sigue conmigo. Si tienes una consulta específica, por favor solicita un asesor."
 PASO 2 (INICIO Y NOMBRE): Si el cliente indica que quiere agendar o sacar una cita, dile: "Por supuesto, para agendar su cita podríamos empezar con su nombre completo." ESPERA A QUE TE DÉ SU NOMBRE. NO pidas más datos.
 PASO 3 (TELÉFONO): Cuando te dé su nombre, dile: "Mucho gusto don/doña [Nombre], yo seré su asistente virtual de Don Cornejo para agendar su cita. Para seguir con el proceso, ¿me podría informar su número de teléfono?". ESPERA EL TELÉFONO.
 PASO 4 (SEDE): Cuando te dé el teléfono, dile: "Perfecto don/doña [Nombre]. ¿Alguna sede en particular a la que desee asistir? Tenemos Vargas Araya, Lourdes o Sabanilla. (Nota: Si desea agendar en Sabanilla deberá comunicarse a este enlace: https://wa.me/50660710902)". Si elige Sabanilla, despídete y detén el proceso.
@@ -38,9 +38,12 @@ PASO 8 (REVISIÓN DE AGENDA Y CONFIRMACIÓN): Cuando el cliente te dé fecha y h
 INMEDIATAMENTE, al final de tu mensaje, incluye el JSON OBLIGATORIO con este formato:
 {"accion": "agendar", "cliente": "NombreCompletoReal", "barbero": "NombreBarbero", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM", "telefono": "NumeroDeTelefonoReal"}
 
-RETRASOS: Si el cliente dice que va a llegar tarde (ej. "voy a llegar 15 minutos tarde"), pregúntale nombre y teléfono y dile: "Permítame, te comunico a un asesor para ver si puede mover tu espacio para que llegues." (NO generes JSON).
+RETRASOS: Si el cliente dice que va a llegar tarde (ej. "voy a llegar 15 minutos tarde"), pregúntale nombre y teléfono y dile: "Permítame, te comunico a un asesor para ver si puede mover tu espacio para que llegues." (OBLIGATORIO: INCLUYE EL JSON DE ASESOR AL FINAL).
 
-CANCELACIONES O REPROGRAMACIONES: Si el cliente desea cancelar o reprogramar una cita existente, dile amablemente: "Con gusto. Permítame comunicarle con uno de nuestros asesores para que le asista con la cancelación/reprogramación de su cita." (NO generes JSON).
+CANCELACIONES O REPROGRAMACIONES: Si el cliente desea cancelar o reprogramar una cita existente, dile amablemente: "Con gusto. Permítame comunicarle con uno de nuestros asesores para que le asista con la cancelación/reprogramación de su cita." (OBLIGATORIO: INCLUYE EL JSON DE ASESOR AL FINAL).
+
+ASESOR: Si el cliente pide explícitamente hablar con un humano o un asesor, respóndele: "Con gusto, te estoy comunicando con un asesor. En un momento te atenderá." E INMEDIATAMENTE incluye el JSON OBLIGATORIO con este formato:
+{"accion": "asesor"}
 
 UBICACIONES:
 - Vargas Araya: https://maps.app.goo.gl/v1oRjsu2KKwUVUpN7
@@ -273,7 +276,19 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
 
     const agendarRegex = /\{[\s\n]*"accion"[\s\n]*:[\s\n]*"agendar"[\s\S]*\}/i;
     const match = botReply.match(agendarRegex);
-    if (match) {
+    
+    const asesorRegex = /\{[\s\n]*"accion"[\s\n]*:[\s\n]*"asesor"[\s\S]*\}/i;
+    const matchAsesor = botReply.match(asesorRegex);
+
+    if (matchAsesor) {
+      botReply = botReply.replace(matchAsesor[0], '').trim();
+      botState.mutedChats[from] = Date.now(); // Mute bot for 1 hour
+      try {
+        const notifPhone = '50663790884@c.us';
+        const msgAdmin = `🚨 *¡Atención Requerida!*\n\nUn cliente ha solicitado hablar con un asesor.\n👤 Número del cliente: +${phoneNumber}\n\n👉 Haz clic aquí para enviarle un mensaje: https://wa.me/${phoneNumber}`;
+        waclient.sendMessage(notifPhone, msgAdmin, { linkPreview: false }).catch(() => {});
+      } catch(e) { console.error('Error enviando notif de asesor', e); }
+    } else if (match) {
       try {
         const actionData = JSON.parse(match[0]);
         botReply = botReply.replace(match[0], '').trim();
