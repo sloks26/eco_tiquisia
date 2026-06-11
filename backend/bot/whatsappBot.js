@@ -288,9 +288,11 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
         
         const notifPhone = '50663790884@c.us';
         const cleanNumber = from.replace('@c.us', '').replace('@lid', '');
-        const telf = asesorData.telefono || cleanNumber;
+        let telf = (asesorData.telefono || cleanNumber).replace(/\D/g, '');
+        if (telf.length === 8) telf = '506' + telf;
+        
         const nombre = asesorData.nombre || 'Desconocido';
-        const msgAdmin = `🚨 *¡Atención Requerida!*\n\nUn cliente ha solicitado hablar con un asesor.\n👤 Nombre: *${nombre}*\n📞 Número: +${telf}\n\n👉 Haz clic aquí para enviarle un mensaje: https://wa.me/${telf.replace(/\D/g, '')}`;
+        const msgAdmin = `🚨 *¡Atención Requerida!*\n\nUn cliente ha solicitado hablar con un asesor.\n👤 Nombre: *${nombre}*\n📞 Número: +${telf}\n\n👉 Haz clic aquí para enviarle un mensaje: https://wa.me/${telf}`;
         waclient.sendMessage(notifPhone, msgAdmin, { linkPreview: false }).catch(() => {});
       } catch(e) { console.error('Error enviando notif de asesor', e); }
     } else if (match) {
