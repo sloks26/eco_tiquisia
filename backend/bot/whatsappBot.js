@@ -42,8 +42,8 @@ RETRASOS: Si el cliente dice que va a llegar tarde (ej. "voy a llegar 15 minutos
 
 CANCELACIONES O REPROGRAMACIONES: Si el cliente desea cancelar o reprogramar una cita existente, dile amablemente: "Con gusto. Permítame comunicarle con uno de nuestros asesores para que le asista con la cancelación/reprogramación de su cita." (OBLIGATORIO: INCLUYE EL JSON DE ASESOR AL FINAL).
 
-ASESOR: Si el cliente pide explícitamente hablar con un humano o un asesor, respóndele: "Con gusto, te estoy comunicando con un asesor. En un momento te atenderá." E INMEDIATAMENTE incluye el JSON OBLIGATORIO con este formato:
-{"accion": "asesor"}
+ASESOR: Si el cliente pide explícitamente hablar con un humano o un asesor, DEBES tener su nombre y número de teléfono. Si no los tienes, pregúntaselos primero. Cuando ya tengas su número de teléfono, respóndele: "Con gusto, te estoy comunicando con un asesor. En un momento te atenderá." E INMEDIATAMENTE incluye el JSON OBLIGATORIO con este formato:
+{"accion": "asesor", "nombre": "NombreDelCliente", "telefono": "NumeroDeTelefonoReal"}
 
 UBICACIONES:
 - Vargas Araya: https://maps.app.goo.gl/v1oRjsu2KKwUVUpN7
@@ -281,12 +281,16 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
     const matchAsesor = botReply.match(asesorRegex);
 
     if (matchAsesor) {
-      botReply = botReply.replace(matchAsesor[0], '').trim();
-      botState.mutedChats[from] = Date.now(); // Mute bot for 1 hour
       try {
+        const asesorData = JSON.parse(matchAsesor[0]);
+        botReply = botReply.replace(matchAsesor[0], '').trim();
+        botState.mutedChats[from] = Date.now(); // Mute bot for 1 hour
+        
         const notifPhone = '50663790884@c.us';
         const cleanNumber = from.replace('@c.us', '').replace('@lid', '');
-        const msgAdmin = `🚨 *¡Atención Requerida!*\n\nUn cliente ha solicitado hablar con un asesor.\n👤 Número del cliente: +${cleanNumber}\n\n👉 Haz clic aquí para enviarle un mensaje: https://wa.me/${cleanNumber}`;
+        const telf = asesorData.telefono || cleanNumber;
+        const nombre = asesorData.nombre || 'Desconocido';
+        const msgAdmin = `🚨 *¡Atención Requerida!*\n\nUn cliente ha solicitado hablar con un asesor.\n👤 Nombre: *${nombre}*\n📞 Número: +${telf}\n\n👉 Haz clic aquí para enviarle un mensaje: https://wa.me/${telf.replace(/\D/g, '')}`;
         waclient.sendMessage(notifPhone, msgAdmin, { linkPreview: false }).catch(() => {});
       } catch(e) { console.error('Error enviando notif de asesor', e); }
     } else if (match) {
