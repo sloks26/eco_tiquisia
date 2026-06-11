@@ -285,7 +285,8 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
       botState.mutedChats[from] = Date.now(); // Mute bot for 1 hour
       try {
         const notifPhone = '50663790884@c.us';
-        const msgAdmin = `🚨 *¡Atención Requerida!*\n\nUn cliente ha solicitado hablar con un asesor.\n👤 Número del cliente: +${phoneNumber}\n\n👉 Haz clic aquí para enviarle un mensaje: https://wa.me/${phoneNumber}`;
+        const cleanNumber = from.replace('@c.us', '').replace('@lid', '');
+        const msgAdmin = `🚨 *¡Atención Requerida!*\n\nUn cliente ha solicitado hablar con un asesor.\n👤 Número del cliente: +${cleanNumber}\n\n👉 Haz clic aquí para enviarle un mensaje: https://wa.me/${cleanNumber}`;
         waclient.sendMessage(notifPhone, msgAdmin, { linkPreview: false }).catch(() => {});
       } catch(e) { console.error('Error enviando notif de asesor', e); }
     } else if (match) {
