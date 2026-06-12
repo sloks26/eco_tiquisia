@@ -337,7 +337,9 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
           try {
             const barberoCfg = (cfg.barberos || []).find(b => b.nombre === actionData.barbero);
             if (barberoCfg && barberoCfg.telefono && botState.status === 'CONNECTED') {
-              const telBarbero = barberoCfg.telefono.replace(/\D/g, '') + '@c.us';
+              let tBarbero = barberoCfg.telefono.replace(/\D/g, '');
+              if (tBarbero.length === 8) tBarbero = '506' + tBarbero;
+              const telBarbero = tBarbero + '@c.us';
               const msgB = `✂️ *Nueva Cita via WhatsApp*\
 \
 ` +
