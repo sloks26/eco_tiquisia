@@ -63,11 +63,11 @@ const getDisponibilidad = (barbero, fecha, servicioNombre, cfg) => {
 
   // Candidate slots: strict 30 min grid + end times of existing appointments
   let candidateStarts = new Set();
-  for (let m = startMin; m <= endMin - requestedDuration; m += 30) {
+  for (let m = startMin; m <= endMin; m += 30) {
     candidateStarts.add(m);
   }
   occupiedIntervals.forEach(iv => {
-    if (iv.end >= startMin && iv.end <= endMin - requestedDuration) {
+    if (iv.end >= startMin && iv.end <= endMin) {
       candidateStarts.add(iv.end);
     }
   });
