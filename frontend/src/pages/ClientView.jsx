@@ -57,7 +57,18 @@ export default function ClientView() {
       if (data.boutique) setBoutique(data.boutique);
       if (data.horarios) setCerrarDomingos(data.horarios.cerrarDomingos !== false);
     }).catch(() => setHeroMedia(null));
-    fetch(`${API}/api/barberos`).then(r => r.json()).then(data => { if(data?.length) setBarberos(data.map(b => ({ ...b, imagen: b.imagen ? (b.imagen.startsWith('/uploads') ? window.location.origin + b.imagen : b.imagen) : 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=600&q=80' }))); }).catch(() => {});
+    fetch(`${API}/api/barberos`).then(r => r.json()).then(data => { 
+      if(data?.length) {
+        const sedeOrder = { 'Vargas Araya': 1, 'Lourdes': 2, 'Sabanilla': 3 };
+        const sortedData = data.sort((a,b) => {
+          const oA = sedeOrder[a.sede] || 99;
+          const oB = sedeOrder[b.sede] || 99;
+          if (oA !== oB) return oA - oB;
+          return a.nombre.localeCompare(b.nombre);
+        });
+        setBarberos(sortedData.map(b => ({ ...b, imagen: b.imagen ? (b.imagen.startsWith('/uploads') ? window.location.origin + b.imagen : b.imagen) : 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=600&q=80' }))); 
+      }
+    }).catch(() => {});
     fetch(`${API}/api/servicios`).then(r => r.json()).then(data => { if(data?.length) setServicios(data); }).catch(() => {});
     fetch(`${API}/api/resenas`).then(r => r.json()).then(data => { if(data?.length) setResenas(data.filter(r => r.estado === 'Aprobada')); }).catch(() => {});
   }, []);
