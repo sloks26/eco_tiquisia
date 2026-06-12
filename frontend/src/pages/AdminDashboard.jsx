@@ -51,7 +51,15 @@ function AdminDashboard() {
     fetch(`${API}/api/citas`).then(r => r.json()).then(setCitas).catch(() => {});
     fetch(`${API}/api/metricas`).then(r => r.json()).then(setMetricas).catch(() => {});
     fetch(`${API}/api/servicios`).then(r => r.json()).then(setServiciosAll).catch(() => {});
-    fetch(`${API}/api/barberos`).then(r => r.json()).then(setBarberosAll).catch(() => {});
+    fetch(`${API}/api/barberos`).then(r => r.json()).then(data => {
+      const sedeOrder = { 'Vargas Araya': 1, 'Lourdes': 2, 'Sabanilla': 3 };
+      setBarberosAll(data.sort((a,b) => {
+        const oA = sedeOrder[a.sede] || 99;
+        const oB = sedeOrder[b.sede] || 99;
+        if (oA !== oB) return oA - oB;
+        return a.nombre.localeCompare(b.nombre);
+      }));
+    }).catch(() => {});
     fetch(`${API}/api/resenas`).then(r => r.json()).then(setResenas).catch(() => {});
   }, []);
 
