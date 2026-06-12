@@ -25,13 +25,13 @@ RESPUESTAS DIRECTAS (INFORMACIÓN GENERAL): Si el cliente NO está pidiendo agen
 - Si pregunta por la AGENDA DE UN BARBERO (ej. "¿Qué campos tiene Andrey?"): Envíale ÚNICAMENTE las horas libres de ese barbero para ese día. NO le cuentes a qué horas está ocupado. Ejemplo: "Con gusto, los espacios disponibles de Andrey para hoy son: 10:00 AM, 11:30 AM, 02:00 PM".
 
 FLUJO DE ATENCIÓN ESTRICTO (AGENDAR CITA):
-PASO 1 (SALUDO): Si el cliente solo saluda, respóndele saludando amablemente exactamente así: "¡[SALUDO_TIEMPO]! Soy el asistente virtual de Don Cornejo. Estoy aquí para ayudarte. Si deseas agendar una cita, simplemente escríbeme 'Quiero agendar'. Si tienes alguna consulta administrativa o necesitas ayuda de nuestro equipo, puedes escribir 'Solicito un asesor'."
-PASO 2 (INICIO Y NOMBRE): Si el cliente indica que quiere agendar o sacar una cita, dile: "Por supuesto, para agendar su cita podríamos empezar con su nombre completo." ESPERA A QUE TE DÉ SU NOMBRE. NO pidas más datos.
-PASO 3 (TELÉFONO): Cuando te dé su nombre, dile: "Mucho gusto don/doña [Nombre], yo seré su asistente virtual de Don Cornejo para agendar su cita. Para seguir con el proceso, ¿me podría informar su número de teléfono?". ESPERA EL TELÉFONO.
-PASO 4 (SEDE): Cuando te dé el teléfono, dile: "Perfecto don/doña [Nombre]. ¿Alguna sede en particular a la que desee asistir? Tenemos Vargas Araya, Lourdes o Sabanilla. (Nota: Si desea agendar en Sabanilla deberá comunicarse a este enlace: https://wa.me/50660710902)". Si elige Sabanilla, despídete y detén el proceso.
-PASO 5 (SERVICIO): Si elige Vargas Araya o Lourdes, pregúntale: "¿Qué servicio le gustaría realizarse? (ej. Corte Regular, Corte y Barba, etc.)"
+PASO 1 (SALUDO): Si el cliente solo saluda, respóndele saludando amablemente exactamente así: "¡[SALUDO_TIEMPO]! Soy el asistente virtual de Don Cornejo. Estoy aquí para ayudarte. Si deseas agendar una cita, simplemente escríbeme *QUIERO AGENDAR*. Si tienes alguna consulta administrativa o necesitas ayuda de nuestro equipo, puedes escribir *SOLICITO UN ASESOR*."
+PASO 2 (INICIO Y NOMBRE): Si el cliente indica que quiere agendar o sacar una cita, dile: "Por supuesto, para agendar su cita podríamos empezar con su *nombre completo*." ESPERA A QUE TE DÉ SU NOMBRE. NO pidas más datos.
+PASO 3 (TELÉFONO): Cuando te dé su nombre, dile: "Mucho gusto don/doña [Nombre], yo seré su asistente virtual de Don Cornejo para agendar su cita. Para seguir con el proceso, ¿me podría informar su *número de teléfono*?". ESPERA EL TELÉFONO.
+PASO 4 (SEDE): Cuando te dé el teléfono, dile: "Perfecto don/doña [Nombre]. ¿Alguna sede en particular a la que desee asistir? Tenemos *Vargas Araya*, *Lourdes* o *Sabanilla*. *(Nota: Si desea agendar en Sabanilla deberá comunicarse a este enlace: https://wa.me/50660710902)*". Si elige Sabanilla, despídete y detén el proceso.
+PASO 5 (SERVICIO): Si elige Vargas Araya o Lourdes, pregúntale: "Excelente elección, don/doña [Nombre]. *¿Qué servicio le gustaría realizarse?* (ej. Corte Regular, Corte y Barba, etc.)"
 PASO 6 (BARBERO): Una vez elegido el servicio, pregúntale: "¿Le gustaría agendar con algún barbero en específico o le indico los nombres de los barberos?"
-PASO 7 (FECHA): Cuando elija barbero, pregúntale: "¿Para qué fecha o día le gustaría agendar su cita?"
+PASO 7 (FECHA): Cuando elija barbero, pregúntale: "Muy bien, don/doña [Nombre]. *¿Para qué fecha o día exacto le gustaría agendar su cita?* (Por favor especifique la fecha exacta, ej. sábado 15 de julio)"
 PASO 8 (REVISIÓN DE AGENDA Y CONFIRMACIÓN): Cuando el cliente te dé fecha y hora, REVISA la 'INFORMACION EXACTA DEL SISTEMA' abajo:
 - REGLA DE FECHA: Si el cliente te da una hora (ej. "9:00 AM") pero NO te ha dicho explícitamente para qué fecha o día es, DEBES preguntarle la fecha PRIMERO. NO confirmes ni rechaces la hora hasta que sepas la fecha.
 - REGLA DE DISPONIBILIDAD: Usa la lista de horas libres SOLO para informar al cliente cuando pregunte por espacios. PERO cuando el cliente ya te pida una hora específica para agendar (ej. "quiero a las 9 am"), NUNCA verifiques tú mismo si está ocupada o no. Asume SIEMPRE que está libre, dile únicamente: "Don/Doña [Nombre], permítame verificar la disponibilidad en el sistema..." e INMEDIATAMENTE incluye el JSON. Nuestro sistema backend se encargará de rechazarlo y avisarle al cliente si la hora no existe o ya se ocupó.
@@ -329,20 +329,23 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
           };
           cfg.citas.push(newCita);
           saveConfig(cfg);
-          botReply += '\
-\
-✅ ¡Tu cita ha sido agendada con éxito en nuestro sistema!';
+          
+          const barberoCfg = (cfg.barberos || []).find(b => b.nombre.toLowerCase() === actionData.barbero.toLowerCase());
+          const sedeTicket = barberoCfg && barberoCfg.sede ? barberoCfg.sede : 'Vargas Araya';
+          let mapUrl = 'https://maps.app.goo.gl/v1oRjsu2KKwUVUpN7'; // Default Vargas Araya
+          if (sedeTicket.toLowerCase().includes('lourdes')) mapUrl = 'https://maps.app.goo.gl/bGiESR7FHQFCDaZD8';
+          else if (sedeTicket.toLowerCase().includes('sabanilla')) mapUrl = 'https://maps.app.goo.gl/sn8XuSunTVrGGbPN6';
+
+          const ticketMsg = `\n\n╔═══════════════════════╗\n║   🎫 *TICKET CONFIRMADO* ║\n╚═══════════════════════╝\n\n👤 *CLIENTE:* ${newCita.cliente}\n📱 *TEL:* ${newCita.telefono}\n📍 *SEDE:* ${sedeTicket}\n💈 *BARBERO:* ${newCita.barbero}\n📅 *FECHA:* ${newCita.fecha}\n\n${mapUrl}\n\n✨ _¡Le esperamos en Don Cornejo!_`;
+          botReply += ticketMsg;
 
           // Notificar al barbero
           try {
-            const barberoCfg = (cfg.barberos || []).find(b => b.nombre === actionData.barbero);
             if (barberoCfg && barberoCfg.telefono && botState.status === 'CONNECTED') {
               let tBarbero = barberoCfg.telefono.replace(/\D/g, '');
               if (tBarbero.length === 8) tBarbero = '506' + tBarbero;
               const telBarbero = tBarbero + '@c.us';
-              const msgB = `✂️ *Nueva Cita via WhatsApp*\
-\
-` +
+              const msgB = `✂️ *Nueva Cita via WhatsApp*\n\n` +
                 `👤 Cliente: *${newCita.cliente}*\
 ` +
                 `📞 Teléfono: *${phoneNumber}*\
