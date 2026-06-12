@@ -49,7 +49,7 @@ ASESOR: Si el cliente pide explícitamente hablar con un humano o un asesor, DEB
 {"accion": "asesor", "nombre": "NombreDelCliente", "telefono": "NumeroDeTelefonoReal"}
 
 UBICACIONES:
-- Vargas Araya: https://maps.app.goo.gl/v1oRjsu2KKwUVUpN7
+- Vargas Araya: https://maps.app.goo.gl/Ut41KaXu1JrCEUP9A
 - Lourdes: https://maps.app.goo.gl/bGiESR7FHQFCDaZD8
 - Sabanilla: https://maps.app.goo.gl/sn8XuSunTVrGGbPN6
 `;
@@ -335,7 +335,7 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
           
           const barberoCfg = (cfg.barberos || []).find(b => b.nombre.toLowerCase() === actionData.barbero.toLowerCase());
           const sedeTicket = barberoCfg && barberoCfg.sede ? barberoCfg.sede : 'Vargas Araya';
-          let mapUrl = 'https://maps.app.goo.gl/v1oRjsu2KKwUVUpN7'; // Default Vargas Araya
+          let mapUrl = 'https://maps.app.goo.gl/Ut41KaXu1JrCEUP9A'; // Default Vargas Araya
           if (sedeTicket.toLowerCase().includes('lourdes')) mapUrl = 'https://maps.app.goo.gl/bGiESR7FHQFCDaZD8';
           else if (sedeTicket.toLowerCase().includes('sabanilla')) mapUrl = 'https://maps.app.goo.gl/sn8XuSunTVrGGbPN6';
 
