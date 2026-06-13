@@ -338,7 +338,7 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
           if (sedeTicket.toLowerCase().includes('lourdes')) mapUrl = 'https://maps.app.goo.gl/bGiESR7FHQFCDaZD8';
           else if (sedeTicket.toLowerCase().includes('sabanilla')) mapUrl = 'https://maps.app.goo.gl/sn8XuSunTVrGGbPN6';
 
-          const ticketMsg = `╔═══════════════════════╗\n║   🎫 *TICKET CONFIRMADO* ║\n╚═══════════════════════╝\n\n👤 *CLIENTE:* ${newCita.cliente}\n📱 *TEL:* ${newCita.telefono}\n📍 *SEDE:* ${sedeTicket}\n💈 *BARBERO:* ${newCita.barbero}\n📅 *FECHA:* ${newCita.fecha}\n\n${mapUrl}`;
+          const ticketMsg = `╔═══════════════════════╗\n║ 🎫 *TICKET DE CONFIRMACIÓN* ║\n╚═══════════════════════╝\n\n👤 *CLIENTE:* ${newCita.cliente}\n📱 *TEL:* ${newCita.telefono}\n📍 *SEDE:* ${sedeTicket}\n💈 *BARBERO:* ${newCita.barbero}\n📅 *FECHA:* ${newCita.fecha}\n\n${mapUrl}`;
           if (botReply) {
             if (!botState.lastBotReplies[from]) botState.lastBotReplies[from] = [];
             botState.lastBotReplies[from].push(botReply.trim());
