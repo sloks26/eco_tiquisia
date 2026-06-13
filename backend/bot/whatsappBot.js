@@ -38,8 +38,8 @@ PASO 8 (REVISIÓN DE AGENDA Y CONFIRMACIÓN):
 - REGLA DE HORA: Si el cliente te da la fecha pero NO la hora (ej. "para mañana sábado"), **ESTÁ ESTRICTAMENTE PROHIBIDO INVENTAR O ASUMIR UNA HORA**. Muéstrale TODOS los horarios disponibles para ese día y pregúntale a qué hora desea agendar. **NO GENERES EL JSON BAJO NINGUNA CIRCUNSTANCIA SI EL CLIENTE NO HA ESCRITO UNA HORA EXACTA**.
 - REGLA DE DISPONIBILIDAD: Cuando el cliente YA TE DÉ LA FECHA Y LA HORA ESPECÍFICA (ej. "mañana a las 9 am"), NUNCA verifiques tú mismo si está ocupada. Asume SIEMPRE que está libre, dile únicamente: "Don/Doña [Nombre], permítame verificar la disponibilidad en el sistema..." e INMEDIATAMENTE incluye el JSON.
 
-**IMPORTANTE: SÓLO CUANDO YA TENGAS LA FECHA Y LA HORA EXACTA**, incluye el JSON al final de tu mensaje con este formato:
-{"accion": "agendar", "cliente": "NombreCompletoReal", "barbero": "NombreBarbero", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM", "telefono": "NumeroDeTelefonoReal"}
+**IMPORTANTE: SÓLO CUANDO YA TENGAS LA FECHA Y LA HORA EXACTA**, incluye el JSON al final de tu mensaje con los DATOS REALES DEL CLIENTE en este formato:
+{"accion": "agendar", "cliente": "Nombre Del Cliente", "barbero": "NombreBarbero", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM", "telefono": "88888888"}
 
 RETRASOS: Si el cliente dice que va a llegar tarde (ej. "voy a llegar 15 minutos tarde"), pregúntale nombre y teléfono y dile: "Permítame, te comunico a un asesor para ver si puede mover tu espacio para que llegues." (OBLIGATORIO: INCLUYE EL JSON DE ASESOR AL FINAL).
 
@@ -348,13 +348,17 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
               let tBarbero = barberoCfg.telefono.replace(/\D/g, '');
               if (tBarbero.length === 8) tBarbero = '506' + tBarbero;
               const telBarbero = tBarbero + '@c.us';
-              const msgB = `✂️ *Nueva Cita via WhatsApp*\n\n` +
-                `👤 Cliente: *${newCita.cliente}*\
-` +
-                `📞 Teléfono: *${phoneNumber}*\
-` +
-                `🗓️ Fecha: *${actionData.fecha} ${actionData.hora}*\
-` +
+              let msgB = `✂️ *Nueva Cita via WhatsApp*\n\n` +
+                `👤 Cliente: *${newCita.cliente}*\n`;
+                
+              if (actionData.barbero.toLowerCase() === 'andrey') {
+                let telClean = (actionData.telefono || phoneNumber).replace(/\D/g, '');
+                if (telClean.length === 8) telClean = '+506' + telClean;
+                else if (!telClean.startsWith('+')) telClean = '+' + telClean;
+                msgB += `📞 Teléfono: *${telClean}*\n`;
+              }
+              
+              msgB += `🗓️ Fecha: *${actionData.fecha} ${actionData.hora}*\n` +
                 `✨ Servicio: *${actionData.servicio}*`;
               if (!botState.lastBotReplies[telBarbero]) botState.lastBotReplies[telBarbero] = [];
               botState.lastBotReplies[telBarbero].push(msgB.trim());
