@@ -412,7 +412,7 @@ function AdminDashboard() {
               </div>
             </div>
             {agendaView === 'lista' ? (
-              <div className="table-responsive" style={{ background: 'var(--surface)', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border)' }}>
+              <div className="table-responsive" style={{ background: 'var(--surface)', borderRadius: '8px', overflowX: 'auto', border: '1px solid var(--border)' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '600px' }}>
                   <thead style={{ background: '#111', borderBottom: '1px solid var(--border)' }}>
                     <tr>
