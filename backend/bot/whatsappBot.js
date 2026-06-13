@@ -248,8 +248,10 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
            dayName = dayName.charAt(0).toUpperCase() + dayName.slice(1); // Capitalize
          }
 
+         let friendlyDate = new Intl.DateTimeFormat('es-CR', { ...tzOpts, day: 'numeric', month: 'long' }).format(loopDate);
+         
          const avail = getDisponibilidad(b.nombre, dStr, requestedService, cfg).slots;
-         disponibilidadPorBarbero += `\n   > ${dayName} (${dStr}): ${avail.length ? avail.join(', ') : 'SIN ESPACIO / CERRADO'}`;
+         disponibilidadPorBarbero += `\n   > ${dayName} ${friendlyDate} (${dStr}): ${avail.length ? avail.join(', ') : 'SIN ESPACIO / CERRADO'}`;
        }
        disponibilidadPorBarbero += '\n';
     }
