@@ -36,7 +36,7 @@ PASO 8 (REVISIÓN DE AGENDA Y CONFIRMACIÓN):
 - REGLA DE CALENDARIO (ESTRICTA): IGNORA EL CALENDARIO REAL. NUNCA valides si un día de la semana coincide con una fecha. NUNCA le digas al cliente que la fecha no existe o que se equivocó de día. Si el cliente dice "martes 16", asume que es válido, busca ese día en la "Disponibilidad Exacta" y ofrécele las horas. PROHIBIDO dar explicaciones lógicas sobre días de la semana.
 - REGLA DE FECHA: Si el cliente te da una hora pero NO la fecha, pregúntale la fecha PRIMERO.
 - REGLA DE HORA: Si el cliente te da la fecha pero NO la hora (ej. "para mañana sábado"), **ESTÁ ESTRICTAMENTE PROHIBIDO INVENTAR O ASUMIR UNA HORA**. Muéstrale TODOS los horarios disponibles para ese día y pregúntale a qué hora desea agendar. **NO GENERES EL JSON BAJO NINGUNA CIRCUNSTANCIA SI EL CLIENTE NO HA ESCRITO UNA HORA EXACTA**.
-- REGLA DE DISPONIBILIDAD: Cuando el cliente YA TE DÉ LA FECHA Y LA HORA ESPECÍFICA (ej. "mañana a las 9 am"), NUNCA verifiques tú mismo si está ocupada. Asume SIEMPRE que está libre, dile únicamente: "Don/Doña [Nombre], permítame verificar la disponibilidad en el sistema..." e INMEDIATAMENTE incluye el JSON.
+- REGLA DE DISPONIBILIDAD: Cuando el cliente YA TE DÉ LA FECHA Y LA HORA ESPECÍFICA (ej. "mañana a las 9 am"), NUNCA verifiques tú mismo si está ocupada. Asume SIEMPRE que está libre. Dile únicamente: "Don/Doña [Nombre], su cita ha sido agendada en nuestro sistema de manera exitosa. Le envío el ticket de confirmación de su cita." e INMEDIATAMENTE incluye el JSON.
 
 **IMPORTANTE: SÓLO CUANDO YA TENGAS LA FECHA Y LA HORA EXACTA**, incluye el JSON al final de tu mensaje con los DATOS REALES DEL CLIENTE en este formato:
 {"accion": "agendar", "cliente": "Nombre Del Cliente", "barbero": "NombreBarbero", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM", "telefono": "88888888"}
@@ -332,14 +332,13 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
           };
           cfg.citas.push(newCita);
           saveConfig(cfg);
-          
           const barberoCfg = (cfg.barberos || []).find(b => b.nombre.toLowerCase() === actionData.barbero.toLowerCase());
           const sedeTicket = barberoCfg && barberoCfg.sede ? barberoCfg.sede : 'Vargas Araya';
           let mapUrl = 'https://maps.app.goo.gl/txhFdyKYFAQFfuEB6'; // Default Vargas Araya
           if (sedeTicket.toLowerCase().includes('lourdes')) mapUrl = 'https://maps.app.goo.gl/bGiESR7FHQFCDaZD8';
           else if (sedeTicket.toLowerCase().includes('sabanilla')) mapUrl = 'https://maps.app.goo.gl/sn8XuSunTVrGGbPN6';
 
-          const ticketMsg = `\n\n╔═══════════════════════╗\n║   🎫 *TICKET CONFIRMADO* ║\n╚═══════════════════════╝\n\n👤 *CLIENTE:* ${newCita.cliente}\n📱 *TEL:* ${newCita.telefono}\n📍 *SEDE:* ${sedeTicket}\n💈 *BARBERO:* ${newCita.barbero}\n📅 *FECHA:* ${newCita.fecha}\n\n${mapUrl}\n\n✨ _¡Le esperamos en Don Cornejo!_`;
+          const ticketMsg = `\n\n╔═══════════════════════╗\n║   🎫 *TICKET CONFIRMADO* ║\n╚═══════════════════════╝\n\n👤 *CLIENTE:* ${newCita.cliente}\n📱 *TEL:* ${newCita.telefono}\n📍 *SEDE:* ${sedeTicket}\n💈 *BARBERO:* ${newCita.barbero}\n📅 *FECHA:* ${newCita.fecha}\n\n${mapUrl}`;
           botReply += ticketMsg;
 
           // Notificar al barbero
