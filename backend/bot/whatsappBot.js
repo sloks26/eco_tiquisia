@@ -301,7 +301,7 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
     } else if (match) {
       try {
         const actionData = JSON.parse(match[0]);
-        botReply = botReply.replace(match[0], '').trim();
+        botReply = botReply.replace(match[0], '').replace(/```json/gi, '').replace(/```/g, '').trim();
         
         // Validate with getDisponibilidad
         const { getDisponibilidad } = require('../utils/agenda');
