@@ -104,10 +104,17 @@ router.post('/citas', (req, res) => {
     const barbero = (cfg.barberos || []).find(b => b.nombre === nueva.barbero);
     if (barbero && barbero.telefono && botState.client && botState.status === 'CONNECTED') {
       const telBarbero = barbero.telefono.replace(/\D/g, '') + '@c.us';
-      const msgBarbero = `✂️ *Nueva Cita Agendada*\n\n` +
-        `👤 Cliente: *${nueva.cliente}*\n` +
-        `📞 Teléfono: *${nueva.telefono}*\n` +
-        `🗓️ Fecha: *${nueva.fecha}*\n` +
+      let msgBarbero = `✂️ *Nueva Cita via Web*\n\n` +
+        `👤 Cliente: *${nueva.cliente}*\n`;
+        
+      if (nueva.barbero.toLowerCase() === 'andrey') {
+        let telClean = nueva.telefono.replace(/\D/g, '');
+        if (telClean.length === 8) telClean = '+506' + telClean;
+        else if (!telClean.startsWith('+')) telClean = '+' + telClean;
+        msgBarbero += `📞 Teléfono: *${telClean}*\n`;
+      }
+      
+      msgBarbero += `🗓️ Fecha: *${nueva.fecha}*\n` +
         `✨ Servicio: *${nueva.servicio}*\n\n` +
         `📌 Recuerda confirmar la cita en el dashboard.`;
       botState.lastBotReplies[telBarbero] = botState.lastBotReplies[telBarbero] || [];
