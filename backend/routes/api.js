@@ -103,7 +103,9 @@ router.post('/citas', (req, res) => {
   try {
     const barbero = (cfg.barberos || []).find(b => b.nombre === nueva.barbero);
     if (barbero && barbero.telefono && botState.client && botState.status === 'CONNECTED') {
-      const telBarbero = barbero.telefono.replace(/\D/g, '') + '@c.us';
+      let tBarbero = barbero.telefono.replace(/\D/g, '');
+      if (tBarbero.length === 8) tBarbero = '506' + tBarbero;
+      const telBarbero = tBarbero + '@c.us';
       let msgBarbero = `✂️ *Nueva Cita via Web*\n\n` +
         `👤 Cliente: *${nueva.cliente}*\n`;
         
