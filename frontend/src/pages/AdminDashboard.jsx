@@ -46,10 +46,13 @@ function AdminDashboard() {
   const [botQr, setBotQr] = useState('');
   const [adminBg, setAdminBg] = useState(null);
 
-  useEffect(() => {
-    fetch(`${API}/api/config`).then(r => r.json()).then(d => setAdminBg(d.admin_bg_file)).catch(() => {});
+  const loadData = () => {
     fetch(`${API}/api/citas`).then(r => r.json()).then(setCitas).catch(() => {});
     fetch(`${API}/api/metricas`).then(r => r.json()).then(setMetricas).catch(() => {});
+  };
+
+  useEffect(() => {
+    fetch(`${API}/api/config`).then(r => r.json()).then(d => setAdminBg(d.admin_bg_file)).catch(() => {});
     fetch(`${API}/api/servicios`).then(r => r.json()).then(setServiciosAll).catch(() => {});
     fetch(`${API}/api/barberos`).then(r => r.json()).then(data => {
       const sedeOrder = { 'Vargas Araya': 1, 'Lourdes': 2, 'Sabanilla': 3 };
@@ -61,6 +64,13 @@ function AdminDashboard() {
       }));
     }).catch(() => {});
     fetch(`${API}/api/resenas`).then(r => r.json()).then(setResenas).catch(() => {});
+    
+    // Carga inicial de datos dinámicos
+    loadData();
+    
+    // Polling cada 15 segundos para auto-refrescar las citas
+    const interval = setInterval(loadData, 15000);
+    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
