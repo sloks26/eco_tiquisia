@@ -7,7 +7,7 @@ const { UPLOADS } = require('./config/multerConfig');
 const { initBot } = require('./bot/whatsappBot');
 
 const app = express();
-const PORT = process.env.PORT || 8087;
+const PORT = process.env.PORT || 8089;
 
 app.use(cors());
 app.use(express.json());
@@ -27,5 +27,5 @@ app.get('*', (_, res) => res.sendFile(path.join(DIST, 'index.html')));
 initBot();
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`✅ Don Cornejo Server corriendo en http://0.0.0.0:${PORT}`);
+  console.log(`✅ Cozy Salon Server corriendo en http://0.0.0.0:${PORT}`);
 });

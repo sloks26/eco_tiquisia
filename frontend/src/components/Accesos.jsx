@@ -24,7 +24,7 @@ export default function Accesos({ showToast }) {
   };
 
   const usuarios = [
-    { nombre: 'Don Cornejo (Admin)', usuario: 'admin', rol: 'Administrador Total', color: 'var(--gold)' },
+    { nombre: 'Cozy Salon (Admin)', usuario: 'admin', rol: 'Administrador Total', color: 'var(--gold)' },
     ...barberos.map(b => ({ nombre: b.nombre, usuario: b.nombre.toLowerCase(), rol: 'Barbero', color: 'var(--text-light)' }))
   ];
 

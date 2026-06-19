@@ -19,7 +19,7 @@ export default function Login() {
       });
       const data = await res.json();
       if (data.success) {
-        localStorage.setItem('doncornejo_user', JSON.stringify({ role: data.role, nombre: data.usuario }));
+        localStorage.setItem('cozysalon_user', JSON.stringify({ role: data.role, nombre: data.usuario }));
         navigate('/admin');
       } else {
         alert(data.message);
@@ -52,12 +52,12 @@ export default function Login() {
         
         {/* Logo Circular */}
         <div style={{ width: '80px', height: '80px', borderRadius: '50%', backgroundColor: 'var(--surface)', border: '2px solid var(--gold)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px', boxShadow: '0 4px 20px rgba(0,0,0,0.5)' }}>
-          <span style={{ color: 'var(--gold)', fontFamily: 'var(--font-serif)', fontSize: '2rem' }}>DC</span>
+          <span style={{ color: 'var(--gold)', fontFamily: 'var(--font-serif)', fontSize: '2rem' }}>CS</span>
         </div>
 
         {/* Título */}
         <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: '2.5rem', color: '#fff', fontWeight: 300, marginBottom: '40px' }}>
-          Don Cornejo
+          Cozy Salon
         </h1>
 
         <form onSubmit={handleLogin} style={{ textAlign: 'left' }}>
@@ -70,7 +70,7 @@ export default function Login() {
               type="text" 
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin o nombre del barbero"
+              placeholder="admin o nombre de especialista"
               required
               style={{ width: '100%', background: 'transparent', border: 'none', borderBottom: '1px solid var(--border)', color: '#fff', padding: '8px 0', outline: 'none', fontSize: '1rem', transition: 'border-color 0.3s' }} 
               onFocus={(e) => e.target.style.borderBottom = '1px solid var(--gold)'}

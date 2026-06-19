@@ -47,7 +47,20 @@ function AdminDashboard() {
   const [adminBg, setAdminBg] = useState(null);
 
   const loadData = () => {
-    fetch(`${API}/api/citas`).then(r => r.json()).then(setCitas).catch(() => {});
+    fetch(`${API}/api/citas`).then(r => r.json()).then(data => {
+      const sorted = [...data].sort((a,b) => {
+        const parseD = (str) => {
+          if (!str) return 0;
+          const p = str.split(' ');
+          let [h, m] = (p[1] || '00:00').split(':').map(Number);
+          if (p[2] === 'PM' && h !== 12) h += 12;
+          if (p[2] === 'AM' && h === 12) h = 0;
+          return new Date(p[0] + 'T' + h.toString().padStart(2,'0') + ':' + (m||0).toString().padStart(2,'0') + ':00').getTime();
+        };
+        return parseD(a.fecha) - parseD(b.fecha);
+      });
+      setCitas(sorted);
+    }).catch(() => {});
     fetch(`${API}/api/metricas`).then(r => r.json()).then(setMetricas).catch(() => {});
   };
 
@@ -133,7 +146,8 @@ function AdminDashboard() {
   };
 
   const getMonthText = () => {
-    let m = 5 + monthOffset, y = 2026;
+    let m = new Date().getMonth() + monthOffset;
+    let y = new Date().getFullYear();
     while (m > 11) { m -= 12; y++; }
     while (m < 0) { m += 12; y--; }
     return `${months[m]} ${y}`;
@@ -475,27 +489,38 @@ function AdminDashboard() {
                 </div>
                 <div className="calendar-grid">
                   {['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].map(d => <div key={d} className="calendar-day-header">{d}</div>)}
-                  {Array.from({ length: 35 }).map((_, i) => {
-                    const day = i - 2;
-                    const ok = day > 0 && day <= 30;
-                    const dn = ok ? (day < 10 ? '0'+day : day) : null;
-                    const ds = dn ? `-06-${dn}` : '';
-                    const c_dia = ok ? filteredCitas.filter(x => x.fecha && x.fecha.includes(ds)) : [];
+                  {(() => {
+                    let targetMonth = new Date().getMonth() + monthOffset;
+                    let targetYear = new Date().getFullYear();
+                    while (targetMonth > 11) { targetMonth -= 12; targetYear++; }
+                    while (targetMonth < 0) { targetMonth += 12; targetYear--; }
                     
-                    return (
-                      <div key={i} className="calendar-cell" style={{ opacity: ok ? 1 : 0.25 }}>
-                        <div className="calendar-date">{ok ? dn : ''}</div>
-                        {c_dia.map((c, ci) => (
-                          <div key={ci} className="calendar-event" style={{ lineHeight: '1.2', padding: '4px' }}>
-                            <strong style={{color:'#fff'}}>{c.cliente}</strong><br/>
-                            <span style={{fontSize:'0.65rem', color:'var(--gold)'}}>{c.telefono}</span><br/>
-                            <span style={{fontSize:'0.65rem'}}>{c.servicio}</span><br/>
-                            <span style={{fontSize:'0.7rem', fontWeight:'bold', color:'var(--gold-light)'}}>{c.fecha.split(' ')[1] || c.hora}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )
-                  })}
+                    const daysInMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+                    const firstDayOfMonth = new Date(targetYear, targetMonth, 1).getDay();
+                    const paddedMonth = (targetMonth + 1).toString().padStart(2, '0');
+                    
+                    return Array.from({ length: 42 }).map((_, i) => {
+                      const day = i - firstDayOfMonth + 1;
+                      const ok = day > 0 && day <= daysInMonth;
+                      const dn = ok ? (day < 10 ? '0'+day : day) : null;
+                      const ds = dn ? `${targetYear}-${paddedMonth}-${dn}` : '';
+                      const c_dia = ok ? filteredCitas.filter(x => x.fecha && x.fecha.includes(ds)) : [];
+                      
+                      return (
+                        <div key={i} className="calendar-cell" style={{ opacity: ok ? 1 : 0.25, display: i >= daysInMonth + firstDayOfMonth && i >= 35 ? 'none' : 'block' }}>
+                          <div className="calendar-date">{ok ? dn : ''}</div>
+                          {c_dia.map((c, ci) => (
+                            <div key={ci} className="calendar-event" style={{ lineHeight: '1.2', padding: '4px' }}>
+                              <strong style={{color:'#fff'}}>{c.cliente}</strong><br/>
+                              <span style={{fontSize:'0.65rem', color:'var(--gold)'}}>{c.telefono}</span><br/>
+                              <span style={{fontSize:'0.65rem'}}>{c.servicio}</span><br/>
+                              <span style={{fontSize:'0.7rem', fontWeight:'bold', color:'var(--gold-light)'}}>{c.fecha.split(' ')[1] || c.hora}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )
+                    });
+                  })()}
                 </div>
               </div>
             )}

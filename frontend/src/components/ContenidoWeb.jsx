@@ -62,7 +62,7 @@ export default function ContenidoWeb({ showToast }) {
     heroTitulo: 'La excelencia no es un acto,\nes un hábito.',
     heroTexto: 'Eleva tu estilo con nuestros servicios profesionales. No es solo un corte, es una experiencia diseñada para resaltar tu mejor versión.',
     nosotrosTitulo: 'Más que una barbería, un club de caballeros.',
-    nosotrosTexto: 'En Don Cornejo, cada detalle está pensado para ofrecerte la máxima calidad, desde el momento en que cruzas la puerta hasta que te miras al espejo con tu nuevo look.',
+    nosotrosTexto: 'En Cozy Salon, cada detalle está pensado para ofrecerte la máxima calidad, desde el momento en que cruzas la puerta hasta que te miras al espejo con tu nuevo look.',
     contactoDireccion: '📍 San José, Costa Rica',
     contactoTelefono: '📞 +506 8888-8888',
     contactoEmail: '📧 hola@evolutionsalon.com',

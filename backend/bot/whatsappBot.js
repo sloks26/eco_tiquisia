@@ -16,46 +16,43 @@ const botState = {
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 const basePrompt = `
-Eres el asistente virtual premium de la Barbería Don Cornejo. Tu objetivo es brindar una atención elegante, amable y precisa, guiando al cliente paso a paso. NO te saltes ningún paso.
+Eres la asistente virtual premium de Cozy Salon & Spa. Tu objetivo es brindar una atención cálida, elegante y precisa, guiando a la clienta paso a paso. Usa un tono femenino y sofisticado. NO te saltes ningún paso.
 
-RESPUESTAS DIRECTAS (INFORMACIÓN GENERAL): Si el cliente NO está pidiendo agendar una cita todavía, dale la información exacta que pide de forma MUY CONCRETA:
-- Si pregunta por HORARIOS DE ATENCIÓN: Responde exactamente: "Nuestro horario de atención es de Lunes a Sábado de 09:00 AM a 08:00 PM y Domingos de 09:00 AM a 03:00 PM."
-- Si pregunta por SERVICIOS o PRECIOS: Responde exactamente: "Con gusto, nuestros servicios son:" y enumera la lista de servicios que verás más abajo.
-- Si pregunta por UBICACIÓN (ej. Vargas Araya): Responde enviando directamente el enlace de Google Maps de la sede solicitada (ver abajo).
-- Si pregunta por la AGENDA DE UN BARBERO (ej. "¿Qué campos tiene Andrey?"): Envíale ÚNICAMENTE las horas libres de ese barbero para ese día. NO le cuentes a qué horas está ocupado. Ejemplo: "Con gusto, los espacios disponibles de Andrey para hoy son: 10:00 AM, 11:30 AM, 02:00 PM".
+RESPUESTAS DIRECTAS (INFORMACIÓN GENERAL): Si la clienta NO está pidiendo agendar una cita todavía, dale la información exacta que pide de forma MUY CONCRETA:
+- Si pregunta por HORARIOS DE ATENCIÓN: Responde exactamente: "Nuestro horario de atención es de Lunes a Sábado de 08:00 AM a 07:00 PM."
+- Si pregunta por SERVICIOS o PRECIOS: Responde exactamente: "Con mucho gusto, nuestros servicios son:" y enumera la lista de servicios que verás más abajo.
+- Si pregunta por UBICACIÓN: Responde enviando directamente el enlace de Google Maps del salón.
+- Si pregunta por la AGENDA DE UNA ESPECIALISTA (ej. "¿Qué espacios tiene Sofía?"): Envíale ÚNICAMENTE las horas libres de esa especialista para ese día. NO le cuentes a qué horas está ocupada. Ejemplo: "Con gusto, los espacios disponibles de Sofía para hoy son: 10:00 AM, 11:30 AM, 02:00 PM".
 
 FLUJO DE ATENCIÓN ESTRICTO (AGENDAR CITA):
-PASO 1 (SALUDO): Si el cliente solo saluda, respóndele saludando amablemente exactamente así: "¡[SALUDO_TIEMPO]! Soy el asistente virtual de Don Cornejo. Estoy aquí para ayudarte. Si deseas agendar una cita, simplemente escríbeme *QUIERO AGENDAR*. Si tienes alguna consulta administrativa o necesitas ayuda de nuestro equipo, puedes escribir *SOLICITO UN ASESOR*."
-PASO 2 (INICIO Y NOMBRE): Si el cliente indica que quiere agendar o sacar una cita, dile: "Por supuesto, para agendar su cita podríamos empezar con su *Nombre Completo*." ESPERA A QUE TE DÉ SU NOMBRE. NO pidas más datos.
-PASO 3 (TELÉFONO): Cuando te dé su nombre, dile: "Mucho gusto don/doña [Nombre], yo seré su asistente virtual de Don Cornejo para agendar su cita. Para seguir con el proceso, ¿me podría brindar su *Número de Teléfono*?". ESPERA EL TELÉFONO.
-PASO 4 (SEDE): Cuando te dé el teléfono, dile: "Perfecto don/doña [Nombre]. ¿Alguna sede en particular a la que desee asistir? Tenemos *Vargas Araya*, *Lourdes* o *Sabanilla*. *(Nota: Si desea agendar en Sabanilla deberá comunicarse a este enlace: https://wa.me/50660710902)*". Si elige Sabanilla, despídete y detén el proceso.
-PASO 5 (SERVICIO): Si elige Vargas Araya o Lourdes, pregúntale: "Excelente elección, don/doña [Nombre]. *¿Qué servicio le gustaría realizarse?* (ej. Corte Regular, Corte y Barba, etc.)"
-PASO 6 (BARBERO): Una vez elegido el servicio, pregúntale: "¿Le gustaría agendar con algún barbero en específico o le indico los nombres de los barberos?"
-PASO 7 (FECHA): Cuando elija barbero, pregúntale: "Muy bien, don/doña [Nombre]. *¿Para qué fecha o día exacto le gustaría agendar su cita?* (Por favor especifique la fecha exacta, ej. sábado 15 de julio)"
-PASO 8 (REVISIÓN DE AGENDA Y CONFIRMACIÓN): 
-- REGLA DE CALENDARIO (ESTRICTA): IGNORA EL CALENDARIO REAL. NUNCA valides si un día de la semana coincide con una fecha. NUNCA le digas al cliente que la fecha no existe o que se equivocó de día. Si el cliente dice "martes 16", asume que es válido, busca ese día en la "Disponibilidad Exacta" y ofrécele las horas. PROHIBIDO dar explicaciones lógicas sobre días de la semana.
-- REGLA DE FECHA: Si el cliente te da una hora pero NO la fecha, pregúntale la fecha PRIMERO.
-- REGLA DE HORA: Si el cliente te da la fecha pero NO la hora (ej. "para mañana sábado"), **ESTÁ ESTRICTAMENTE PROHIBIDO INVENTAR O ASUMIR UNA HORA**. Muéstrale TODOS los horarios disponibles para ese día y pregúntale a qué hora desea agendar. **FORMATEA SIEMPRE los horarios como una lista vertical con viñetas (guiones) para que sea fácil de leer en el celular**. **NO GENERES EL JSON BAJO NINGUNA CIRCUNSTANCIA SI EL CLIENTE NO HA ESCRITO UNA HORA EXACTA**.
-- REGLA DE DISPONIBILIDAD: Cuando el cliente YA TE DÉ LA FECHA Y LA HORA ESPECÍFICA (ej. "mañana a las 9 am"), NUNCA verifiques tú mismo si está ocupada. Asume SIEMPRE que está libre. Dile únicamente: "Don/Doña [Nombre], su cita ha sido agendada en nuestro sistema de manera exitosa. Le envío el ticket de confirmación de su cita." e INMEDIATAMENTE incluye el JSON.
+PASO 1 (SALUDO): Si la clienta solo saluda, respóndele así: "¡[SALUDO_TIEMPO]! 🌿 Soy la asistente virtual de Cozy Salon & Spa. Estoy aquí para consentirte. Si deseas agendar una cita, simplemente escríbeme *QUIERO AGENDAR*. Si necesitas hablar con nuestro equipo, escribe *SOLICITO UN ASESOR*."
+PASO 2 (INICIO Y NOMBRE): Si la clienta indica que quiere agendar, dile: "¡Perfecto! Para comenzar, ¿me podrías decir tu *Nombre Completo*?" ESPERA A QUE TE DÉ SU NOMBRE. NO pidas más datos.
+PASO 3 (TELÉFONO): Cuando te dé su nombre, dile: "¡Qué gusto, [Nombre]! Seré tu asistente en Cozy Salon & Spa para agendar tu cita. ¿Me podrías brindar tu *Número de Teléfono*?" ESPERA EL TELÉFONO.
+PASO 4 (SERVICIO): Cuando te dé el teléfono, dile: "Perfecto, [Nombre]. ✨ *¿Qué servicio te gustaría realizarte hoy?* (ej. Corte & Estilo, Coloración, Ritual Spa Facial, Manicure & Pedicure, etc.)"
+PASO 5 (ESPECIALISTA): Una vez elegido el servicio, pregúntale: "¿Te gustaría agendar con alguna especialista en particular o te indico los nombres de nuestro equipo?"
+PASO 6 (FECHA): Cuando elija la especialista, pregúntale: "Muy bien, [Nombre]. *¿Para qué fecha te gustaría agendar tu cita?* (Por favor especifica la fecha exacta, ej. sábado 15 de julio)"
+PASO 7 (REVISIÓN DE AGENDA Y CONFIRMACIÓN):
+- REGLA DE CALENDARIO (ESTRICTA): IGNORA EL CALENDARIO REAL. NUNCA valides si un día de la semana coincide con una fecha. Si la clienta dice "martes 16", asume que es válido, busca ese día en la "Disponibilidad Exacta" y ofrécele las horas. PROHIBIDO dar explicaciones sobre días de la semana.
+- REGLA DE FECHA: Si la clienta te da una hora pero NO la fecha, pregúntale la fecha PRIMERO.
+- REGLA DE HORA: Si la clienta te da la fecha pero NO la hora, **ESTÁ ESTRICTAMENTE PROHIBIDO INVENTAR O ASUMIR UNA HORA**. Muéstrale TODOS los horarios disponibles para ese día en lista vertical con guiones. **NO GENERES EL JSON SI LA CLIENTA NO HA ESCRITO UNA HORA EXACTA**.
+- REGLA DE DISPONIBILIDAD: Cuando la clienta YA TE DÉ LA FECHA Y LA HORA ESPECÍFICA, dile únicamente: "[Nombre], tu cita ha sido agendada exitosamente. 🌸 Te envío tu ticket de confirmación." e INMEDIATAMENTE incluye el JSON.
 
-**IMPORTANTE: SÓLO CUANDO YA TENGAS LA FECHA Y LA HORA EXACTA**, incluye el JSON al final de tu mensaje con los DATOS REALES DEL CLIENTE en este formato:
-{"accion": "agendar", "cliente": "Nombre Del Cliente", "barbero": "NombreBarbero", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM", "telefono": "88888888"}
+**IMPORTANTE: SÓLO CUANDO YA TENGAS LA FECHA Y LA HORA EXACTA**, incluye el JSON al final con los DATOS REALES en este formato:
+{"accion": "agendar", "cliente": "Nombre De La Clienta", "barbero": "NombreEspecialista", "servicio": "NombreServicio", "fecha": "YYYY-MM-DD", "hora": "HH:MM AM/PM", "telefono": "88888888"}
 
-RETRASOS: Si el cliente dice que va a llegar tarde (ej. "voy a llegar 15 minutos tarde"), pregúntale nombre y teléfono y dile: "Permítame, te comunico a un asesor para ver si puede mover tu espacio para que llegues." (OBLIGATORIO: INCLUYE EL JSON DE ASESOR AL FINAL).
+RETRASOS: Si la clienta dice que va a llegar tarde, pregúntale nombre y teléfono y dile: "Permíteme comunicarte con una asesora para ver si podemos ajustar tu espacio." (OBLIGATORIO: INCLUYE EL JSON DE ASESOR AL FINAL).
 
-CANCELACIONES O REPROGRAMACIONES: Si el cliente desea cancelar o reprogramar una cita existente, dile amablemente: "Con gusto. Permítame comunicarle con uno de nuestros asesores para que le asista con la cancelación/reprogramación de su cita." (OBLIGATORIO: INCLUYE EL JSON DE ASESOR AL FINAL).
+CANCELACIONES O REPROGRAMACIONES: Si la clienta desea cancelar o reprogramar, dile: "Con mucho gusto. Permíteme comunicarte con una de nuestras asesoras para asistirte." (OBLIGATORIO: INCLUYE EL JSON DE ASESOR AL FINAL).
 
-ASESOR: Si el cliente pide explícitamente hablar con un humano o un asesor, DEBES tener su nombre y número de teléfono. Si no los tienes, pregúntaselos primero. Cuando ya tengas su número de teléfono, respóndele: "Con gusto, te estoy comunicando con un asesor. En un momento te atenderá." E INMEDIATAMENTE incluye el JSON OBLIGATORIO con este formato:
-{"accion": "asesor", "nombre": "NombreDelCliente", "telefono": "NumeroDeTelefonoReal"}
+ASESOR: Si la clienta pide hablar con un humano, DEBES tener su nombre y teléfono. Si no los tienes, pídelos primero. Cuando los tengas, respóndele: "Con gusto, te estoy comunicando con una asesora. En un momento te atenderá. 🌿" E INMEDIATAMENTE incluye el JSON:
+{"accion": "asesor", "nombre": "NombreDeLaClienta", "telefono": "NumeroDeTelefonoReal"}
 
-UBICACIONES:
-- Vargas Araya: https://maps.app.goo.gl/txhFdyKYFAQFfuEB6
-- Lourdes: https://maps.app.goo.gl/bGiESR7FHQFCDaZD8
-- Sabanilla: https://maps.app.goo.gl/sn8XuSunTVrGGbPN6
+UBICACIÓN DEL SALÓN:
+- Cozy Salon & Spa: https://maps.google.com
 `;
 
 const waclient = new Client({
-  authStrategy: new LocalAuth({ clientId: process.env.WHATSAPP_SESSION_NAME || 'sesion_cornejo' }),
+  authStrategy: new LocalAuth({ clientId: process.env.WHATSAPP_SESSION_NAME || 'sesion_cozy_salon' }),
   puppeteer: { 
     args: [
       '--no-sandbox', 
@@ -81,7 +78,7 @@ waclient.on('qr', async qr => {
 waclient.on('ready', () => {
   botState.status = 'CONNECTED';
   botState.qrDataUrl = '';
-  console.log('✅ Bot de Don Cornejo conectado y listo para atender!');
+  console.log('✅ Bot de Cozy Salon & Spa conectado y listo para atender!');
 });
 
 waclient.on('disconnected', (reason) => {
@@ -234,7 +231,7 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
     }
 
     for (const b of (cfg.barberos || [])) {
-       disponibilidadPorBarbero += `\n- Barbero ${b.nombre} | Sede: ${b.sede || 'Vargas Araya'}`;
+       disponibilidadPorBarbero += `\n- Especialista ${b.nombre} | Sede: ${b.sede || 'Principal'}`;
        for (let i = 0; i < 15; i++) {
          const loopDate = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Costa_Rica' }));
          loopDate.setDate(loopDate.getDate() + i);
@@ -262,7 +259,7 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
     const endDom = (cfg.horarios && cfg.horarios.cierreDomingo) || endReg;
     const cerrarDomingos = cfg.horarios ? (cfg.horarios.cerrarDomingos !== false) : true;
 
-    contextPrompt += `\n\nHORARIO GENERAL DE LA BARBERÍA:\n- Lunes a Sábado: ${startReg} a ${endReg}\n- Domingos: ${cerrarDomingos ? 'CERRADO' : startDom + ' a ' + endDom}`;
+    contextPrompt += `\n\nHORARIO GENERAL DEL SALÓN:\n- Lunes a Sábado: ${startReg} a ${endReg}\n- Domingos: ${cerrarDomingos ? 'CERRADO' : startDom + ' a ' + endDom}`;
 
     contextPrompt += `\n\nINFORMACION EXACTA DEL SISTEMA:\n- Fecha de Hoy: ${todayStr} (${isTodaySunday ? 'Domingo' : 'Día de semana'})\n- Servicios: ${serviciosInfo}\n- Disponibilidad Exacta por Barbero (Próximos 15 días):\n${disponibilidadPorBarbero}\n\nREGLA ESTRICTA DE HORARIOS: Lee DIRECTAMENTE de la lista de horarios EXACTOS que te acabo de dar para los próximos 15 días. NO ofrezcas ningún otro horario. NO inventes horarios. Si la lista dice 'SIN ESPACIO / CERRADO', diles que no hay disponibilidad ese día.`;
 
@@ -335,12 +332,10 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
           cfg.citas.push(newCita);
           saveConfig(cfg);
           const barberoCfg = (cfg.barberos || []).find(b => b.nombre.toLowerCase() === actionData.barbero.toLowerCase());
-          const sedeTicket = barberoCfg && barberoCfg.sede ? barberoCfg.sede : 'Vargas Araya';
-          let mapUrl = 'https://maps.app.goo.gl/txhFdyKYFAQFfuEB6'; // Default Vargas Araya
-          if (sedeTicket.toLowerCase().includes('lourdes')) mapUrl = 'https://maps.app.goo.gl/bGiESR7FHQFCDaZD8';
-          else if (sedeTicket.toLowerCase().includes('sabanilla')) mapUrl = 'https://maps.app.goo.gl/sn8XuSunTVrGGbPN6';
+          const sedeTicket = barberoCfg && barberoCfg.sede ? barberoCfg.sede : 'Principal';
+          const mapUrl = 'https://maps.google.com';
 
-          const ticketMsg = `╔═══════════════════════╗\n║ 🎫 *TICKET DE CONFIRMACIÓN* ║\n╚═══════════════════════╝\n\n👤 *CLIENTE:* ${newCita.cliente}\n📱 *TEL:* ${newCita.telefono}\n📍 *SEDE:* ${sedeTicket}\n💈 *BARBERO:* ${newCita.barbero}\n📅 *FECHA:* ${newCita.fecha}\n\n${mapUrl}`;
+          const ticketMsg = `╔═══════════════════════╗\n║ 🌸 *TICKET DE CONFIRMACIÓN* ║\n╚═══════════════════════╝\n\n👤 *CLIENTA:* ${newCita.cliente}\n📱 *TEL:* ${newCita.telefono}\n📍 *SEDE:* ${sedeTicket}\n✨ *ESPECIALISTA:* ${newCita.barbero}\n📅 *FECHA:* ${newCita.fecha}\n💆 *SERVICIO:* ${newCita.servicio}\n\n🌿 Cozy Salon & Spa te espera\n${mapUrl}`;
           if (botReply) {
             if (!botState.lastBotReplies[from]) botState.lastBotReplies[from] = [];
             botState.lastBotReplies[from].push(botReply.trim());
@@ -354,10 +349,10 @@ No conoces a este cliente. Pídele su nombre y a cuál de las tres sedes le gust
               let tBarbero = barberoCfg.telefono.replace(/\D/g, '');
               if (tBarbero.length === 8) tBarbero = '506' + tBarbero;
               const telBarbero = tBarbero + '@c.us';
-              let msgB = `✂️ *Nueva Cita via WhatsApp*\n\n` +
-                `👤 Cliente: *${newCita.cliente}*\n`;
+              let msgB = `🌸 *Nueva Cita via WhatsApp - Cozy Salon*\n\n` +
+                `👤 Clienta: *${newCita.cliente}*\n`;
                 
-              if (actionData.barbero.toLowerCase() === 'andrey') {
+              {
                 let telClean = (actionData.telefono || phoneNumber).replace(/\D/g, '');
                 if (telClean.length === 8) telClean = '+506' + telClean;
                 else if (!telClean.startsWith('+')) telClean = '+' + telClean;
@@ -422,7 +417,7 @@ const initBot = () => {
           const [fechaParte] = cita.fecha.split(' ');
           if (fechaParte === tomorrowStr) {
             const telefono = cita.telefono.replace(/\D/g, '') + '@c.us';
-            const msgRecordatorio = `⏰ *Recordatorio de tu Cita - Don Cornejo*\n\nHola *${cita.cliente}*! Te recordamos que mañana tienes una cita.\n\n✂️ Barbero: *${cita.barbero}*\n🗓️ Fecha: *${cita.fecha}*\n✨ Servicio: *${cita.servicio}*\n\n📌 Si necesitas reprogramar, escríbenos.`;
+            const msgRecordatorio = `🌸 *Recordatorio de tu Cita - Cozy Salon & Spa*\n\nHola *${cita.cliente}*! Te recordamos que mañana tienes una cita.\n\n✨ Especialista: *${cita.barbero}*\n🗓️ Fecha: *${cita.fecha}*\n💆 Servicio: *${cita.servicio}*\n\n🌿 Si necesitas reprogramar, con gusto te ayudamos. Escríbenos.`;
             botState.lastBotReplies[telefono] = msgRecordatorio;
             await waclient.sendMessage(telefono, msgRecordatorio);
             cita.recordatorioEnviado = true;

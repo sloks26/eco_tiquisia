@@ -44,8 +44,8 @@ export default function ClientView() {
   const [textos, setTextos] = useState({
     heroTitulo: 'La excelencia no es un acto,\nes un hábito.',
     heroTexto: 'Eleva tu estilo con nuestros servicios profesionales. No es solo un corte, es una experiencia diseñada para resaltar tu mejor versión.',
-    nosotrosTitulo: 'Más que una barbería, un club de caballeros.',
-    nosotrosTexto: 'En Don Cornejo, cada detalle está pensado para ofrecerte la máxima calidad, desde el momento en que cruzas la puerta hasta que te miras al espejo con tu nuevo look.'
+    nosotrosTitulo: 'Mucho más que un salón, un santuario de belleza.',
+    nosotrosTexto: 'En Cozy Salon, cada detalle está pensado para ofrecerte la máxima calidad y relajación, desde el momento en que cruzas la puerta hasta que te miras al espejo renovada.'
   });
   const [cerrarDomingos, setCerrarDomingos] = useState(true);
 
@@ -321,7 +321,7 @@ export default function ClientView() {
       {/* Navbar */}
       <nav className="navbar">
         <div className="navbar-inner" style={{ justifyContent: 'center' }}>
-          <a href="/" className="navbar-logo-premium">Don <span>Cornejo</span></a>
+          <a href="/" className="navbar-logo-premium">Cozy <span>Salon</span></a>
         </div>
       </nav>
 
@@ -334,8 +334,8 @@ export default function ClientView() {
             </video>
           ) : (
             <img
-              src={heroMedia || 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1920&q=80'}
-              alt="Barbería Don Cornejo"
+              src={heroMedia || '/src/assets/hero_spa.png'}
+              alt="Cozy Salon & Spa"
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
           )}
@@ -373,8 +373,8 @@ export default function ClientView() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '60px', alignItems: 'center' }}>
             <div style={{ width: '100%', aspectRatio: '4/5', borderRadius: '4px', border: '1px solid var(--border)', overflow: 'hidden' }}>
               <img
-                src="https://images.unsplash.com/photo-1621607512022-6aecc4fed814?w=800&q=80"
-                alt="Interior Barbería Don Cornejo"
+                src="/spa_service.png"
+                alt="Interior Cozy Salon"
                 style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'grayscale(15%)' }}
               />
             </div>
@@ -409,23 +409,18 @@ export default function ClientView() {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '32px' }}>
             {(verTodosServicios ? servicios : servicios.slice(0, 4)).map(corte => (
-              <div key={corte.id} className="flip-card">
-                <div className="flip-card-inner">
-                  <div className="flip-card-front">
-                    <img src={(corte.imagen && corte.imagen.startsWith('/uploads')) ? window.location.origin + corte.imagen : (corte.imagen || 'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=600&q=80')} alt={corte.nombre} />
-                    <div className="flip-card-front-title">{corte.nombre} <br/><span style={{fontSize: '1rem', color: 'var(--gold)'}}>₡{corte.precio}</span></div>
-                  </div>
-                  <div className="flip-card-back">
-                    <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.4rem', color: 'var(--gold)', marginBottom: '10px' }}>{corte.nombre}</h3>
-                    <div style={{ color: '#fff', fontSize: '1.2rem', marginBottom: '20px', fontWeight: 'bold' }}>₡{corte.precio}</div>
-                    <ul style={{ listStyle: 'none', padding: 0, margin: 0, textAlign: 'left', width: '100%' }}>
+              <div key={corte.id} className="luxury-card" onClick={() => openModal(corte.nombre)}>
+                <img className="luxury-card-img" src={(corte.imagen && corte.imagen.startsWith('/uploads')) ? window.location.origin + corte.imagen : (corte.imagen || '/spa_service.png')} alt={corte.nombre} />
+                <div className="luxury-card-content">
+                  <div className="luxury-card-title">{corte.nombre}</div>
+                  <div className="luxury-card-price">₡{corte.precio}</div>
+                  <div className="luxury-card-details">
+                    <ul>
                       {(corte.descripcion || 'Servicio Profesional\nExcelente atención').split('\n').map((d, i) => (
-                        <li key={i} style={{ padding: '6px 0', borderBottom: '1px solid rgba(188,175,158,0.2)', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ color: 'var(--gold)' }}>◆</span> {d}
-                        </li>
+                        <li key={i}>{d}</li>
                       ))}
                     </ul>
-                    <button onClick={() => openModal(corte.nombre)} className="btn btn-outline" style={{ marginTop: '20px', width: '100%' }}>Reservar</button>
+                    <button className="luxury-btn">Reservar Cita</button>
                   </div>
                 </div>
               </div>
@@ -469,7 +464,7 @@ export default function ClientView() {
                         </video>
                       ) : (
                         <img
-                          src={(b.imagen && b.imagen.startsWith('/uploads')) ? window.location.origin + b.imagen : (b.imagen || 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=600&q=80')}
+                          src={(b.imagen && b.imagen.startsWith('/uploads')) ? window.location.origin + b.imagen : (b.imagen || '/spa_team.png')}
                           alt={b.nombre}
                           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                         />
@@ -500,12 +495,12 @@ export default function ClientView() {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '40px' }}>
             {(boutique && boutique.length > 0 ? boutique : [
-              { id: 'b1', nombre: 'Pomada Premium', precio: '12500', descripcion: 'Fijación fuerte con acabado mate.', imagen: '' },
-              { id: 'b2', nombre: 'Aceite para Barba', precio: '8500', descripcion: 'Hidrata y suaviza la barba, con aroma a roble.', imagen: '' }
+              { id: 'b1', nombre: 'Sérum de Vitamina C', precio: '14500', descripcion: 'Ilumina y unifica el tono de la piel. Formula premium con 20% de vitamina C pura.', imagen: '' },
+              { id: 'b2', nombre: 'Mascarilla Hidratante', precio: '9800', descripcion: 'Hidratación profunda de 24 horas. Ideal para pieles sensibles y deshidratadas.', imagen: '' }
             ]).slice(0, verTodaBoutique ? undefined : 4).map(p => (
               <div key={p.id} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '4px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ width: '100%', height: '280px', background: '#111' }}>
-                  <img src={(p.imagen && p.imagen.startsWith('/uploads')) ? window.location.origin + p.imagen : (p.imagen || 'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=600&q=80')} alt={p.nombre} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={(p.imagen && p.imagen.startsWith('/uploads')) ? window.location.origin + p.imagen : (p.imagen || '/spa_service.png')} alt={p.nombre} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 </div>
                 <div style={{ padding: '24px', flex: 1, display: 'flex', flexDirection: 'column' }}>
                   <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.4rem', color: '#fff', marginBottom: '8px' }}>{p.nombre}</h3>
@@ -545,9 +540,9 @@ export default function ClientView() {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '32px' }}>
             {(resenas.length > 0 ? resenas : [
-              { n: 'Mauricio S.', t: 'El nivel de detalle en el corte es de otro mundo. El mejor fade que me han hecho, y el whisky de cortesía le da un toque muy top.', s: 5 },
-              { n: 'Felipe A.', t: 'Ambiente increíble. Desde que entras te das cuenta que es un club exclusivo. Carlos es un maestro con la tijera.', s: 5 },
-              { n: 'Luis M.', t: 'Excelente servicio. El ritual de barba con toallas calientes es una experiencia relajante que todos deberían probar.', s: 5 }
+              { n: 'Mariana S.', t: 'El nivel de detalle en el facial es de otro mundo. La mejor experiencia relajante que me han hecho, y la atención es sumamente profesional.', s: 5 },
+              { n: 'Fernanda A.', t: 'Ambiente increíble. Desde que entras te das cuenta que es un lugar exclusivo. El equipo es verdaderamente maestro con el cabello.', s: 5 },
+              { n: 'Lucía M.', t: 'Excelente servicio. El ritual de spa con aromaterapia es una experiencia relajante que todas deberían probar.', s: 5 }
             ]).slice(0, 6).map((r, i) => (
               <div key={i} style={{ background: 'var(--surface)', border: '1px solid var(--border)', padding: '32px', borderRadius: '8px', position: 'relative' }}>
                 <div style={{ color: 'var(--gold)', fontSize: '3rem', fontFamily: 'var(--font-serif)', position: 'absolute', top: '10px', right: '20px', opacity: 0.2 }}>"</div>
@@ -570,7 +565,7 @@ export default function ClientView() {
         <div className="container" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '40px', marginBottom: '60px' }}>
           <div>
             <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '2rem', color: '#fff', marginBottom: '16px' }}>
-              Don <span style={{ color: 'var(--gold)' }}>Cornejo</span>
+              Cozy <span style={{ color: 'var(--gold)' }}>Salon</span>
             </h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: '1.6', marginBottom: '20px' }}>
               La excelencia no es un acto, es un hábito. Elevamos tu estilo con servicios profesionales de primera calidad.
@@ -611,7 +606,7 @@ export default function ClientView() {
           <div>
             <h4 style={{ color: '#fff', fontFamily: 'var(--font-serif)', fontSize: '1.2rem', marginBottom: '20px' }}>Nuestras Sedes</h4>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-              {['Sede Sabanilla', 'Sede Lourdes', 'Sede Vargas Araya'].map(s => (
+              {['Sede Principal', 'Sede Boutique'].map(s => (
                 <li key={s} style={{ marginBottom: '12px', color: 'var(--gold)', fontSize: '0.9rem', fontWeight: 500 }}>{s}</li>
               ))}
             </ul>
@@ -622,7 +617,7 @@ export default function ClientView() {
             onDoubleClick={() => window.location.href = '/login'}
             style={{ color: 'var(--text-muted)', fontSize: '0.8rem', letterSpacing: '0.1em', cursor: 'default', userSelect: 'none' }}
           >
-            Don Cornejo | Todos los derechos reservados © 2026
+            Cozy Salon | Todos los derechos reservados © 2026
           </p>
         </div>
       </footer>
@@ -635,7 +630,7 @@ export default function ClientView() {
               <h4 style={{ color: 'var(--gold)', margin: 0, fontFamily: 'var(--font-serif)', fontSize: '1.2rem' }}>Asistente Virtual</h4>
               <X size={18} color="var(--text-muted)" style={{ cursor: 'pointer' }} onClick={() => setShowWAMenu(false)} />
             </div>
-            <p style={{ color: 'var(--text-light)', fontSize: '0.85rem', marginBottom: '16px', lineHeight: '1.4' }}>¡Hola! Soy el asistente virtual de Don Cornejo. ¿En qué te puedo ayudar?</p>
+            <p style={{ color: 'var(--text-light)', fontSize: '0.85rem', marginBottom: '16px', lineHeight: '1.4' }}>¡Hola! Soy la asistente virtual de Cozy Salon. ¿En qué te puedo ayudar?</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <a href="#cortes" onClick={() => setShowWAMenu(false)} style={{ background: 'rgba(255,255,255,0.05)', color: '#fff', padding: '10px', borderRadius: '6px', textDecoration: 'none', fontSize: '0.85rem', textAlign: 'center', border: '1px solid var(--border)' }}>✂️ Ver menú de servicios</a>
               <button onClick={() => { setShowWAMenu(false); openModal(); }} style={{ background: 'var(--gold)', color: '#000', padding: '10px', borderRadius: '6px', border: 'none', fontSize: '0.85rem', cursor: 'pointer', fontWeight: 'bold' }}>📅 Reservar en la web</button>

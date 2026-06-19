@@ -12,7 +12,7 @@ export default function Configuracion({ showToast }) {
 
   useEffect(() => {
     fetch(`${API}/api/config`).then(r => r.json()).then(d => {
-      setNombre(d.nombre_negocio || 'Don Cornejo Atelier');
+      setNombre(d.nombre_negocio || 'Cozy Salon');
       if (d.horarios) {
         setHoraApertura(d.horarios.apertura || '09:00 AM');
         setHoraCierre(d.horarios.cierre || '08:00 PM');
