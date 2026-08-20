@@ -1,11 +1,39 @@
+# Dependencias
 node_modules/
+
+# Variables de entorno (NUNCA subir al repo)
 .env
-dist/
-dist-ssr/
-*.local
-.DS_Store
-backend/uploads/
-frontend/dist/
+*.env
+
+# Sesión de WhatsApp (datos sensibles de autenticación)
 backend/.wwebjs_auth/
 backend/.wwebjs_cache/
-backend/config.json
+
+# Archivos compilados (se generan con tsc/vite build)
+backend/dist/
+frontend/dist/
+
+# Imágenes subidas por usuarios (se gestionan en el servidor)
+backend/uploads/*.png
+backend/uploads/*.jpg
+backend/uploads/*.jpeg
+backend/uploads/*.webp
+backend/uploads/*.gif
+# Pero SÍ subir el .gitkeep para que la carpeta exista
+!backend/uploads/.gitkeep
+
+# Archivos de configuración con datos sensibles
+config.json
+eco_tiquisia_db.json
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
