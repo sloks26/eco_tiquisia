@@ -58,4 +58,14 @@ router.put('/:id/estado', authMiddleware, async (req, res) => {
   }
 });
 
+// DELETE Orden (protegido)
+router.delete('/:id', authMiddleware, async (req, res) => {
+  try {
+    await OrderModel.findOneAndDelete({ id: req.params.id });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Error eliminando orden' });
+  }
+});
+
 export default router;

@@ -33,7 +33,9 @@ router.get('/:id', async (req, res) => {
 // POST protegido
 router.post('/', auth_1.authMiddleware, async (req, res) => {
     try {
-        const nuevo = new models_1.ProductModel({ id: `p_${Date.now()}`, ...req.body });
+        const data = { ...req.body };
+        delete data.id;
+        const nuevo = new models_1.ProductModel({ id: `p_${Date.now()}`, ...data });
         await nuevo.save();
         res.json(nuevo);
     }
@@ -63,19 +65,33 @@ router.delete('/:id', auth_1.authMiddleware, async (req, res) => {
 });
 // POST Imagen protegido
 router.post('/:id/media', auth_1.authMiddleware, multerConfig_1.uploadProducto.array('media', 4), async (req, res) => {
-    if (!req.files || (Array.isArray(req.files) && req.files.length === 0)) {
-        return res.status(400).json({ error: 'No se recibió archivo o tipo no permitido' });
-    }
     try {
-        const files = req.files;
-        const fileUrls = files.map(file => `/uploads/${file.filename}`);
-        // We update 'imagen' to the first one for backwards compatibility
-        // And 'imagenes' to all of them
-        const updateData = { imagenes: fileUrls };
-        if (fileUrls.length > 0)
-            updateData.imagen = fileUrls[0];
+        const files = (req.files || []);
+        let existingImages = [];
+        if (req.body.existingImages) {
+            try {
+                existingImages = JSON.parse(req.body.existingImages);
+            }
+            catch (e) {
+                // if not JSON, fallback
+            }
+        }
+        const finalUrls = [];
+        let fileIndex = 0;
+        for (let i = 0; i < 4; i++) {
+            if (existingImages[i]) {
+                finalUrls.push(existingImages[i]);
+            }
+            else if (fileIndex < files.length) {
+                finalUrls.push(`/uploads/${files[fileIndex].filename}`);
+                fileIndex++;
+            }
+        }
+        const updateData = { imagenes: finalUrls };
+        if (finalUrls.length > 0)
+            updateData.imagen = finalUrls[0];
         await models_1.ProductModel.findOneAndUpdate({ id: req.params.id }, updateData);
-        res.json({ success: true, urls: fileUrls });
+        res.json({ success: true, urls: finalUrls });
     }
     catch (err) {
         res.status(500).json({ error: 'Error subiendo imagen' });

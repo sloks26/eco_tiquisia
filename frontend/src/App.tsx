@@ -10,7 +10,7 @@ import './index.css';
 const Wordmark = () => (
   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textDecoration: 'none' }}>
     <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--verde-oliva)" xmlns="http://www.w3.org/2000/svg">
-      <path d="M12 2C7 2 3 6 3 11C3 14 5 17 8 19L12 22L16 19C19 17 21 14 21 11C21 6 17 2 12 2ZM12 17L9 14.5C7 13 6 11.5 6 10C6 7 8.5 5 11.5 5C12.5 5 13.5 5.5 14 6C14.5 5.5 15.5 5 16.5 5C19.5 5 22 7 22 10C22 11.5 21 13 19 14.5L12 17Z"/>
+      <path d="M12 2C7 2 3 6 3 11C3 14 5 17 8 19L12 22L16 19C19 17 21 14 21 11C21 6 17 2 12 2ZM12 17L9 14.5C7 13 6 11.5 6 10C6 7 8.5 5 11.5 5C12.5 5 13.5 5.5 14 6C14.5 5.5 15.5 5 16.5 5C19.5 5 22 7 22 10C22 11.5 21 13 19 14.5L12 17Z" />
     </svg>
     <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.25rem' }}>
       <span style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: '1.8rem', color: 'var(--verde-bosque)', letterSpacing: '1px' }}>ECO</span>
@@ -24,7 +24,7 @@ const Header = () => {
   const [categorias, setCategorias] = useState<string[]>([]);
   const [scrolled, setScrolled] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
-  
+
   const [cartCount, setCartCount] = useState(0);
 
   const updateCartCount = () => {
@@ -36,18 +36,18 @@ const Header = () => {
   React.useEffect(() => {
     updateCartCount();
     window.addEventListener('cartUpdated', updateCartCount);
-    
+
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
     };
-    
+
     const handleResize = () => {
       setIsMobile(window.innerWidth <= 768);
     };
 
     window.addEventListener('scroll', handleScroll);
     window.addEventListener('resize', handleResize);
-    
+
     return () => {
       window.removeEventListener('cartUpdated', updateCartCount);
       window.removeEventListener('scroll', handleScroll);
@@ -55,21 +55,28 @@ const Header = () => {
     };
   }, []);
 
-  React.useEffect(() => {
+  const fetchCategories = () => {
     fetch('/api/productos')
       .then(res => res.json())
       .then(data => {
-         const cats = Array.from(new Set((data || []).map((p: any) => p.categoria))).filter(Boolean);
-         setCategorias(cats as string[]);
+        const cats = Array.from(new Set((data || []).map((p: any) => p.categoria))).filter(Boolean);
+        setCategorias(cats as string[]);
       })
       .catch(console.error);
+  };
+
+  React.useEffect(() => {
+    fetchCategories();
+    window.addEventListener('productsUpdated', fetchCategories);
+    return () => window.removeEventListener('productsUpdated', fetchCategories);
   }, []);
 
   return (
     <>
       <React.Fragment>
         {showMenu && (
-          <script dangerouslySetInnerHTML={{ __html: `
+          <script dangerouslySetInnerHTML={{
+            __html: `
             document.addEventListener('keydown', function(e) {
               if (e.key === 'Escape') {
                 window.dispatchEvent(new CustomEvent('closeMobileMenu'));
@@ -78,16 +85,16 @@ const Header = () => {
           `}} />
         )}
       </React.Fragment>
-      <header style={{ 
-        backgroundColor: 'var(--crema-natural)', 
-        color: 'var(--verde-bosque)', 
-        padding: isMobile ? '0.75rem 0' : '1rem 0', 
+      <header style={{
+        backgroundColor: 'var(--crema-natural)',
+        color: 'var(--verde-bosque)',
+        padding: isMobile ? '0.75rem 0' : '1rem 0',
         position: 'relative',
         zIndex: 100
       }}>
         <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '0.5rem' : '1.5rem' }}>
-            <button 
+            <button
               onClick={() => setShowMenu(true)}
               style={{ background: 'none', border: 'none', color: 'var(--verde-bosque)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: isMobile ? '1.5rem' : '1rem', padding: '0.5rem' }}
             >
@@ -101,19 +108,19 @@ const Header = () => {
             <Link to="/checkout" style={{ color: 'var(--verde-bosque)', textDecoration: 'none', fontWeight: '500', position: 'relative', display: 'flex', alignItems: 'center', fontSize: isMobile ? '1.5rem' : '1rem' }}>
               {isMobile ? '🛒' : 'Carrito'}
               {cartCount > 0 && (
-                <span style={{ 
-                  position: 'absolute', 
-                  top: isMobile ? '-5px' : '-10px', 
-                  right: isMobile ? '-8px' : '-16px', 
-                  backgroundColor: 'var(--verde-salvia)', 
-                  color: 'var(--blanco)', 
-                  borderRadius: '50%', 
-                  width: '18px', 
-                  height: '18px', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center', 
-                  fontSize: '0.65rem', 
+                <span style={{
+                  position: 'absolute',
+                  top: isMobile ? '-5px' : '-10px',
+                  right: isMobile ? '-8px' : '-16px',
+                  backgroundColor: 'var(--verde-salvia)',
+                  color: 'var(--blanco)',
+                  borderRadius: '50%',
+                  width: '18px',
+                  height: '18px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '0.65rem',
                   fontWeight: 'bold',
                   boxShadow: '0 2px 5px rgba(0,0,0,0.2)'
                 }}>
@@ -127,29 +134,53 @@ const Header = () => {
 
       {/* Fullscreen Mobile Menu */}
       {showMenu && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'var(--crema-natural)', zIndex: 10001, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ padding: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(0,0,0,0.05)' }}>
+        <div style={{
+          position: 'fixed',
+          top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'var(--crema-natural)',
+          zIndex: 10001,
+          display: 'flex',
+          flexDirection: 'column',
+          overflowX: 'hidden',
+          width: '100vw',
+          maxWidth: '100vw',
+        }}>
+          {/* Header con X - siempre visible, no hace scroll */}
+          <div style={{
+            position: 'sticky',
+            top: 0,
+            zIndex: 10002,
+            backgroundColor: 'var(--crema-natural)',
+            padding: '1rem 1.5rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            borderBottom: '1px solid rgba(0,0,0,0.08)',
+            flexShrink: 0,
+          }}>
             <Wordmark />
-            <button 
+            <button
               onClick={() => setShowMenu(false)}
               aria-label="Cerrar menú"
               style={{
-                background: 'transparent',
+                background: 'rgba(0,0,0,0.06)',
                 border: 'none',
+                borderRadius: '50%',
                 width: '44px',
                 height: '44px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: '2rem',
+                fontSize: '1.4rem',
                 color: 'var(--verde-bosque)',
                 cursor: 'pointer',
-                boxShadow: 'none',
-                transition: 'color 0.2s ease',
+                flexShrink: 0,
               }}
             >✕</button>
           </div>
-          <div style={{ padding: '2rem', flex: 1, overflowY: 'auto' }}>
+
+          {/* Contenido del menú con scroll vertical */}
+          <div style={{ padding: '2rem 1.5rem', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
             <h3 style={{ marginBottom: '1.5rem', color: 'var(--verde-oliva)', textTransform: 'uppercase', letterSpacing: '1px', fontSize: '0.9rem' }}>Navegación</h3>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <li><Link to="/" onClick={() => setShowMenu(false)} style={{ fontSize: '1.2rem', color: 'var(--negro-carbon)', fontWeight: 'bold' }}>Inicio</Link></li>
@@ -206,7 +237,7 @@ const Footer = () => {
     <>
       <footer style={{ backgroundColor: 'var(--verde-bosque)', color: 'var(--crema-natural)', padding: '4rem 0 6rem 0', marginTop: '4rem' }}>
         <div className="container">
-          <div className="grid grid-cols-4" style={{ marginBottom: '3rem', alignItems: 'start' }}>
+          <div className="footer-grid" style={{ marginBottom: '3rem', alignItems: 'start' }}>
             {/* Columna 1 */}
             <div>
               <div style={{ filter: 'brightness(0) invert(1)', marginBottom: '1rem' }}>
@@ -214,7 +245,7 @@ const Footer = () => {
               </div>
               <p style={{ color: 'var(--verde-salvia)', fontSize: '0.95rem' }}>Diseños que conectan naturaleza y calidad.</p>
             </div>
-            
+
             {/* Columna 2 */}
             <div>
               <h4 style={{ color: 'var(--beige-arena)', marginBottom: '1rem', fontFamily: "'Inter', sans-serif", fontWeight: 600 }}>Enlaces Rápidos</h4>
@@ -238,18 +269,18 @@ const Footer = () => {
             {/* Columna 4 */}
             <div>
               <h4 style={{ color: 'var(--beige-arena)', marginBottom: '1rem', fontFamily: "'Inter', sans-serif", fontWeight: 600 }}>Síguenos</h4>
-              <div style={{ display: 'flex', gap: '1rem', color: 'var(--verde-salvia)' }}>
-                <a href="#" style={{ color: 'inherit' }}>Instagram</a>
-                <a href="#" style={{ color: 'inherit' }}>Facebook</a>
-                <a href="#" style={{ color: 'inherit' }}>WhatsApp</a>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', color: 'var(--verde-salvia)' }}>
+                <a href="#" style={{ color: 'inherit', textDecoration: 'none' }}>Instagram</a>
+                <a href="#" style={{ color: 'inherit', textDecoration: 'none' }}>Facebook</a>
+                <a href="#" style={{ color: 'inherit', textDecoration: 'none' }}>WhatsApp</a>
               </div>
             </div>
           </div>
 
           <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '2rem', textAlign: 'center' }}>
-            <p 
+            <p
               onClick={handleFooterClick}
-              style={{ fontSize: '0.85rem', color: 'var(--verde-salvia)', cursor: 'pointer', userSelect: 'none' }}
+              style={{ fontSize: '0.85rem', color: 'var(--verde-salvia)', cursor: 'default', userSelect: 'none' }}
             >
               © {new Date().getFullYear()} Eco Tiquisia. San José, Costa Rica.
             </p>
@@ -260,7 +291,9 @@ const Footer = () => {
       {showLogin && (
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'var(--blanco)', zIndex: 9999, display: 'flex' }}>
           <button onClick={() => setShowLogin(false)} style={{ position: 'absolute', top: '1.5rem', left: '1.5rem', background: 'var(--crema-natural)', border: 'none', fontSize: '1.5rem', cursor: 'pointer', width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 10px rgba(0,0,0,0.1)', zIndex: 10 }}>×</button>
-          
+
+          <div className="login-image-panel"></div>
+
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '3rem' }}>
             <div style={{ width: '100%', maxWidth: '400px' }}>
               <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
@@ -294,7 +327,7 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 };
 
 const AppContent = () => {
-  const [toast, setToast] = useState<{message: string, show: boolean, fade: boolean}>({ message: '', show: false, fade: false });
+  const [toast, setToast] = useState<{ message: string, show: boolean, fade: boolean }>({ message: '', show: false, fade: false });
   const location = useLocation();
 
   React.useEffect(() => {
@@ -312,6 +345,30 @@ const AppContent = () => {
   // Verificar si estamos en checkout o product detail en móvil
   const isMobile = window.innerWidth <= 768;
   const hasStickyBottomBar = isMobile && (location.pathname.includes('/checkout') || location.pathname.includes('/producto/'));
+  const isAdmin = location.pathname === '/admin';
+
+  // En modo admin, renderizar solo el dashboard sin header/footer
+  if (isAdmin) {
+    return (
+      <>
+        {toast.show && (
+          <div className={`toast ${toast.fade ? 'fade-out' : ''}`} style={{
+            position: 'fixed', top: '2rem', right: '2rem', zIndex: 10000,
+            backgroundColor: 'var(--crema-natural)', color: 'var(--negro-carbon)',
+            padding: '1rem 1.5rem', borderRadius: '8px', boxShadow: '0 4px 15px rgba(0,0,0,0.1)',
+            borderLeft: '4px solid var(--verde-bosque)', display: 'flex', alignItems: 'center', gap: '0.75rem',
+            fontWeight: '500'
+          }}>
+            <span style={{ color: 'var(--verde-bosque)', fontSize: '1.2rem' }}>✓</span>
+            {toast.message}
+          </div>
+        )}
+        <Routes>
+          <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+        </Routes>
+      </>
+    );
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', paddingBottom: hasStickyBottomBar ? '80px' : '0' }}>
@@ -334,15 +391,14 @@ const AppContent = () => {
           <Route path="/catalogo" element={<Catalog />} />
           <Route path="/producto/:id" element={<ProductDetail />} />
           <Route path="/checkout" element={<Checkout />} />
-          <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
         </Routes>
       </main>
       <Footer />
-      
+
       {/* Floating WhatsApp Button */}
-      <a 
-        href="https://wa.me/50688888888?text=Hola,%20me%20gustar%C3%ADa%20hacer%20una%20consulta%20sobre%20Eco%20Tiquisia" 
-        target="_blank" 
+      <a
+        href="https://wa.me/50688888888?text=Hola,%20me%20gustar%C3%ADa%20hacer%20una%20consulta%20sobre%20Eco%20Tiquisia"
+        target="_blank"
         rel="noreferrer"
         style={{
           position: 'fixed',

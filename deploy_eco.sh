@@ -11,7 +11,7 @@ npx tsc
 
 echo "=== Sincronizando con el servidor remoto ==="
 cd /home/jose/eco_tiquisia
-rsync -avz --exclude="node_modules" --exclude=".git" ./ root@174.138.62.86:/root/eco_tiquisia/
+rsync -avz --exclude="node_modules" --exclude=".git" --exclude=".wwebjs_auth" --exclude=".wwebjs_cache" ./ root@174.138.62.86:/root/eco_tiquisia/
 
 echo "=== Reiniciando PM2 en el servidor ==="
 ssh root@174.138.62.86 << 'EOF'

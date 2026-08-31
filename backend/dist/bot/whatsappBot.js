@@ -34,11 +34,12 @@ const waclient = new whatsapp_web_js_1.Client({
             '--disable-setuid-sandbox',
             '--disable-dev-shm-usage',
             '--disable-accelerated-2d-canvas',
-            '--no-first-run',
-            '--no-zygote',
-            '--single-process',
             '--disable-gpu'
         ]
+    },
+    webVersionCache: {
+        type: 'remote',
+        remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html'
     }
 });
 exports.botState.client = waclient;
@@ -62,7 +63,7 @@ waclient.on('disconnected', (reason) => {
 waclient.on('message', async (msg) => {
     // Ignoramos mensajes entrantes ya que el bot ahora es solo para notificaciones administrativas.
 });
-const notifyAdminNewOrder = async (order, adminPhone = '50688888888') => {
+const notifyAdminNewOrder = async (order, adminPhone = process.env.ADMIN_PHONE || '50688888888') => {
     try {
         if (exports.botState.status !== 'CONNECTED' || !exports.botState.client) {
             console.log('Bot no conectado. No se pudo enviar notificación de orden.');
@@ -84,8 +85,16 @@ const notifyAdminNewOrder = async (order, adminPhone = '50688888888') => {
     }
 };
 exports.notifyAdminNewOrder = notifyAdminNewOrder;
+const fs_1 = __importDefault(require("fs"));
+const path_1 = __importDefault(require("path"));
 const initBot = () => {
     try {
+        const sessionDir = process.env.WHATSAPP_SESSION_NAME || 'sesion_ecotiquisia';
+        const lockPath = path_1.default.join(process.cwd(), '.wwebjs_auth', `session-${sessionDir}`, 'SingletonLock');
+        if (fs_1.default.existsSync(lockPath)) {
+            console.log('Borrando SingletonLock para evitar bloqueo de Chromium...');
+            fs_1.default.unlinkSync(lockPath);
+        }
         waclient.initialize();
     }
     catch (e) {
@@ -93,3 +102,17 @@ const initBot = () => {
     }
 };
 exports.initBot = initBot;
+const cleanup = async () => {
+    console.log('Cerrando cliente de WhatsApp y Chromium...');
+    try {
+        if (exports.botState.client) {
+            await exports.botState.client.destroy();
+        }
+    }
+    catch (e) {
+        console.error('Error al cerrar waclient:', e);
+    }
+    process.exit(0);
+};
+process.on('SIGINT', cleanup);
+process.on('SIGTERM', cleanup);

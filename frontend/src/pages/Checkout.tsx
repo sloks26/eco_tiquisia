@@ -23,7 +23,10 @@ const Checkout = () => {
   useEffect(() => {
     const savedCart = JSON.parse(localStorage.getItem('cart') || '[]');
     setCart(savedCart);
-    const sum = savedCart.reduce((acc: number, item: any) => acc + (parseFloat(item.precio) * item.cantidad), 0);
+    const sum = savedCart.reduce((acc: number, item: any) => {
+      const precioUnit = (item.cantidad >= 6 && item.precioPorMayor) ? parseFloat(item.precioPorMayor) : parseFloat(item.precio);
+      return acc + (precioUnit * item.cantidad);
+    }, 0);
     setTotal(sum);
   }, []);
 
@@ -64,7 +67,10 @@ const Checkout = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           cliente: formData,
-          productos: cart.map(item => ({ id: item.id, cantidad: item.cantidad, precioUnitario: parseFloat(item.precio) })),
+          productos: cart.map(item => {
+            const precioUnit = (item.cantidad >= 6 && item.precioPorMayor) ? parseFloat(item.precioPorMayor) : parseFloat(item.precio);
+            return { id: item.id, cantidad: item.cantidad, precioUnitario: precioUnit };
+          }),
           total
         })
       });
@@ -106,7 +112,10 @@ const Checkout = () => {
     setCart(newCart);
     localStorage.setItem('cart', JSON.stringify(newCart));
     window.dispatchEvent(new Event('cartUpdated'));
-    setTotal(newCart.reduce((acc: number, item: any) => acc + (parseFloat(item.precio) * item.cantidad), 0));
+    setTotal(newCart.reduce((acc: number, item: any) => {
+      const precioUnit = (item.cantidad >= 6 && item.precioPorMayor) ? parseFloat(item.precioPorMayor) : parseFloat(item.precio);
+      return acc + (precioUnit * item.cantidad);
+    }, 0));
   };
 
   const copyToClipboard = (text: string) => {
@@ -132,18 +141,20 @@ const Checkout = () => {
             <div>
               <h2 style={{ marginBottom: '1rem' }}>Tu Pedido</h2>
               <div style={{ backgroundColor: 'var(--blanco)', padding: '2rem', borderRadius: '8px', boxShadow: '0 2px 5px rgba(0,0,0,0.05)' }}>
-                {cart.map(item => (
+                {cart.map(item => {
+                  const precioUnit = (item.cantidad >= 6 && item.precioPorMayor) ? parseFloat(item.precioPorMayor) : parseFloat(item.precio);
+                  return (
                   <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--crema-natural)' }}>
                     <div>
                       <h4 style={{ margin: 0 }}>{item.nombre}</h4>
-                      <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--verde-salvia)' }}>Cant: {item.cantidad} x {formatPrice(item.precio)}</p>
+                      <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--verde-salvia)' }}>Cant: {item.cantidad} x {formatPrice(precioUnit)} {item.cantidad >= 6 && item.precioPorMayor ? '(Por mayor)' : ''}</p>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <p style={{ margin: 0, fontWeight: 'bold' }}>{formatPrice(item.cantidad * parseFloat(item.precio))}</p>
+                      <p style={{ margin: 0, fontWeight: 'bold' }}>{formatPrice(item.cantidad * precioUnit)}</p>
                       <button onClick={() => removeFromCart(item.id)} style={{ color: '#c5221f', border: 'none', background: 'none', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold', padding: '0.5rem 0' }}>Eliminar</button>
                     </div>
                   </div>
-                ))}
+                )})}
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2rem', fontSize: '1.2rem' }}>
                   <strong>Total a Pagar:</strong>
                   <strong style={{ color: 'var(--verde-bosque)' }}>{formatPrice(total)}</strong>
@@ -210,17 +221,17 @@ const Checkout = () => {
           {/* SINPE Block con Botones Copiar */}
           <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: '1.5rem', marginBottom: '2rem', backgroundColor: 'var(--blanco)', padding: '1.5rem', borderRadius: '8px', alignItems: 'center', textAlign: isMobile ? 'center' : 'left', border: '1px solid var(--beige-arena)' }}>
             <div style={{ width: '100px', height: '100px', backgroundColor: '#fff', padding: '0.5rem', borderRadius: '8px', boxShadow: '0 2px 5px rgba(0,0,0,0.1)', flexShrink: 0 }}>
-              <img src="/uploads/qr_sinpe_placeholder.png" alt="QR SINPE" style={{ width: '100%', height: '100%', objectFit: 'contain' }} onError={(e) => { (e.target as HTMLImageElement).src = 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=88888888' }} />
+              <img src="/uploads/qr_sinpe_placeholder.png" alt="QR SINPE" style={{ width: '100%', height: '100%', objectFit: 'contain' }} onError={(e) => { (e.target as HTMLImageElement).src = 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=62086364' }} />
             </div>
             <div style={{ flex: 1, width: '100%' }}>
               <div style={{ display: 'flex', justifyContent: isMobile ? 'center' : 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--verde-bosque)' }}>SINPE: 8888-8888</p>
-                <button type="button" onClick={() => copyToClipboard('88888888')} style={{ background: 'var(--crema-natural)', border: '1px solid var(--beige-arena)', borderRadius: '4px', padding: '0.3rem 0.6rem', fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.2rem', color: 'var(--verde-bosque)', marginLeft: '1rem' }}>
+                <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--verde-bosque)' }}>SINPE: 6208-6364</p>
+                <button type="button" onClick={() => copyToClipboard('62086364')} style={{ background: 'var(--crema-natural)', border: '1px solid var(--beige-arena)', borderRadius: '4px', padding: '0.3rem 0.6rem', fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.2rem', color: 'var(--verde-bosque)', marginLeft: '1rem' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                   Copiar
                 </button>
               </div>
-              <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.9rem' }}>A nombre de: <strong>Eco Tiquisia</strong></p>
+              <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.9rem' }}>A nombre de: <strong>Flor Conejo Castro</strong></p>
               <p style={{ margin: '0', fontSize: '0.85rem', color: 'var(--verde-oliva)' }}>Monto a pagar: <strong style={{ fontSize: '1rem', color: 'var(--cafe-madera)' }}>{formatPrice(createdOrder.total)}</strong></p>
             </div>
           </div>
@@ -258,7 +269,7 @@ const Checkout = () => {
                 </button>
               </div>
             )}
-            <input type="file" accept="image/*" capture="environment" ref={fileInputRef} onChange={e => e.target.files?.[0] && handleFile(e.target.files[0])} style={{ display: 'none' }} />
+            <input type="file" accept="image/*" ref={fileInputRef} onChange={e => e.target.files?.[0] && handleFile(e.target.files[0])} style={{ display: 'none' }} />
           </div>
 
           {receiptPreview ? (

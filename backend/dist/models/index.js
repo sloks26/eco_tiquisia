@@ -10,6 +10,7 @@ const ProductSchema = new mongoose_1.default.Schema({
     nombre: { type: String, required: true },
     categoria: { type: String, required: true },
     precio: { type: String, required: true },
+    precioPorMayor: { type: String },
     descripcion: { type: String, required: true },
     dimensiones: { type: String },
     tipoMadera: { type: String },

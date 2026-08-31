@@ -8,6 +8,7 @@ const ProductDetail = () => {
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState<string>('');
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+  const [cantidad, setCantidad] = useState(1);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 768);
@@ -58,14 +59,17 @@ const ProductDetail = () => {
     const cart = JSON.parse(localStorage.getItem('cart') || '[]');
     const item = cart.find((i: any) => i.id === producto.id);
     if (item) {
-      item.cantidad += 1;
+      item.cantidad += cantidad;
     } else {
-      cart.push({ ...producto, cantidad: 1 });
+      cart.push({ ...producto, cantidad });
     }
     localStorage.setItem('cart', JSON.stringify(cart));
     window.dispatchEvent(new Event('cartUpdated'));
     window.dispatchEvent(new CustomEvent('showToast', { detail: 'Producto añadido al carrito' }));
   };
+
+  const isWholesale = producto.precioPorMayor && cantidad >= 6;
+  const currentPrice = isWholesale ? producto.precioPorMayor : producto.precio;
 
   const images = producto.imagenes?.length > 0 ? producto.imagenes : [producto.imagen].filter(Boolean);
 
@@ -149,9 +153,14 @@ const ProductDetail = () => {
           <h1 style={{ fontSize: isMobile ? '2rem' : '2.5rem', margin: '0 0 1rem 0', lineHeight: 1.2 }}>{producto.nombre}</h1>
           
           {!isMobile && (
-            <p style={{ fontSize: '1.5rem', color: 'var(--cafe-madera)', fontWeight: 'bold', marginBottom: '2rem' }}>
-              {formatPrice(producto.precio)}
-            </p>
+            <div style={{ marginBottom: '2rem' }}>
+              <p style={{ fontSize: '1.5rem', color: 'var(--cafe-madera)', fontWeight: 'bold', marginBottom: '0.5rem' }}>
+                {formatPrice(currentPrice)}
+              </p>
+              {isWholesale && (
+                <span style={{ backgroundColor: '#e6f4ea', color: 'var(--verde-bosque)', padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 'bold' }}>¡Precio por mayor aplicado!</span>
+              )}
+            </div>
           )}
 
           <p style={{ marginBottom: '2rem', lineHeight: '1.8' }}>{producto.descripcion}</p>
@@ -171,9 +180,27 @@ const ProductDetail = () => {
             )}
           </div>
 
-          <button onClick={addToCart} className="btn-primary" style={{ width: '100%', marginBottom: '1rem' }}>
-            Añadir al Carrito
-          </button>
+          <div style={{ marginBottom: '2rem' }}>
+            <strong style={{ display: 'block', color: 'var(--verde-bosque)', marginBottom: '0.5rem' }}>Cantidad:</strong>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', border: '1px solid var(--beige-arena)', borderRadius: '8px', overflow: 'hidden' }}>
+                <button onClick={() => setCantidad(Math.max(1, cantidad - 1))} style={{ padding: '0.5rem 1rem', background: 'var(--crema-natural)', border: 'none', cursor: 'pointer', fontSize: '1.2rem', fontWeight: 'bold' }}>-</button>
+                <span style={{ padding: '0.5rem 1rem', minWidth: '40px', textAlign: 'center', fontWeight: 'bold' }}>{cantidad}</span>
+                <button onClick={() => setCantidad(cantidad + 1)} style={{ padding: '0.5rem 1rem', background: 'var(--crema-natural)', border: 'none', cursor: 'pointer', fontSize: '1.2rem', fontWeight: 'bold' }}>+</button>
+              </div>
+              {producto.precioPorMayor && !isWholesale && (
+                <span style={{ fontSize: '0.85rem', color: 'var(--verde-salvia)', fontStyle: 'italic' }}>
+                  Lleva 6 o más para precio al por mayor
+                </span>
+              )}
+            </div>
+          </div>
+
+          {!isMobile && (
+            <button onClick={addToCart} className="btn-primary" style={{ width: '100%', marginBottom: '1rem' }}>
+              Añadir al Carrito
+            </button>
+          )}
           
           <Link to="/catalogo" className="btn-secondary" style={{ width: '100%', display: 'block', textAlign: 'center', marginTop: isMobile ? '2rem' : '0' }}>
             Volver al Catálogo
@@ -196,7 +223,8 @@ const ProductDetail = () => {
         }}>
           <div>
             <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--verde-salvia)', textTransform: 'uppercase', fontWeight: 'bold' }}>Precio</p>
-            <p style={{ margin: 0, fontSize: '1.3rem', color: 'var(--cafe-madera)', fontWeight: 'bold' }}>{formatPrice(producto.precio)}</p>
+            <p style={{ margin: 0, fontSize: '1.3rem', color: 'var(--cafe-madera)', fontWeight: 'bold' }}>{formatPrice(currentPrice)}</p>
+            {isWholesale && <span style={{ fontSize: '0.7rem', color: 'var(--verde-bosque)', fontWeight: 'bold' }}>Por mayor</span>}
           </div>
           <button onClick={addToCart} className="btn-primary" style={{ padding: '0.8rem 1.5rem', margin: 0 }}>
             Añadir al Carrito

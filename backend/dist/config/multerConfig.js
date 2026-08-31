@@ -12,10 +12,9 @@ if (!fs_1.default.existsSync(exports.UPLOADS))
     fs_1.default.mkdirSync(exports.UPLOADS, { recursive: true });
 // Filtro para aceptar solo imágenes
 const fileFilter = (req, file, cb) => {
-    const allowedTypes = /jpeg|jpg|png|webp|gif/;
+    const allowedTypes = /jpeg|jpg|png|webp|gif/i;
     const extname = allowedTypes.test(path_1.default.extname(file.originalname).toLowerCase());
-    const mimetype = allowedTypes.test(file.mimetype);
-    if (mimetype && extname) {
+    if (extname) {
         return cb(null, true);
     }
     else {

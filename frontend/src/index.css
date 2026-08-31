@@ -22,6 +22,12 @@ body {
   background-color: var(--crema-natural);
   color: var(--negro-carbon);
   line-height: 1.6;
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+html {
+  overflow-x: hidden;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -92,12 +98,24 @@ a {
 .grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
 .grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
 
+.footer-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2rem;
+}
+
 @media (max-width: 768px) {
+  .footer-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+  }
+
   .grid-cols-2, .grid-cols-3 {
     grid-template-columns: repeat(1, 1fr);
   }
   .grid-cols-4 {
     grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
   }
   
   /* Evitar zoom en iOS y mejorar accesibilidad táctil */
@@ -110,6 +128,19 @@ a {
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+}
+
+.login-image-panel {
+  display: none;
+}
+@media (min-width: 768px) {
+  .login-image-panel {
+    display: block;
+    flex: 1;
+    background-image: url("/uploads/login_bg.png");
+    background-size: cover;
+    background-position: center;
   }
 }
 

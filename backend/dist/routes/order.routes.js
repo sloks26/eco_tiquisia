@@ -60,4 +60,14 @@ router.put('/:id/estado', auth_1.authMiddleware, async (req, res) => {
         res.status(500).json({ error: 'Error actualizando estado de orden' });
     }
 });
+// DELETE Orden (protegido)
+router.delete('/:id', auth_1.authMiddleware, async (req, res) => {
+    try {
+        await models_1.OrderModel.findOneAndDelete({ id: req.params.id });
+        res.json({ success: true });
+    }
+    catch (err) {
+        res.status(500).json({ error: 'Error eliminando orden' });
+    }
+});
 exports.default = router;

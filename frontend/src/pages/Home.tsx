@@ -127,6 +127,12 @@ const Home = () => {
     { q: '¿Cómo debo cuidar mis muebles de madera?', a: 'Recomendamos limpiarlos con un paño ligeramente húmedo, evitar el uso de químicos abrasivos y aplicar aceite mineral o cera para madera cada 6 meses para mantener su hidratación natural.' }
   ];
 
+  const categoriasUnicas = Array.from(new Set(productos.map(p => p.categoria))).filter(Boolean).slice(0, 3);
+  const categoriasDestacadas = categoriasUnicas.map(cat => {
+    const prod = productos.find(p => p.categoria === cat);
+    return { nombre: cat, imagen: prod?.imagen || '/uploads/hero_young.png' };
+  });
+
   return (
     <div>
       {/* Hero Section */}
@@ -218,27 +224,14 @@ const Home = () => {
         <div className="container">
           <h2 className="text-center" style={{ color: 'var(--crema-natural)', marginBottom: '3rem' }}>Explora Nuestras Categorías</h2>
           <div className="grid grid-cols-3" style={{ gap: '2rem' }}>
-            {/* Categoria 1 */}
-            <Link to="/catalogo?categoria=Muebles" style={{ position: 'relative', borderRadius: '12px', overflow: 'hidden', height: '300px', display: 'block', textDecoration: 'none' }}>
-              <img src="/uploads/mesa.png" alt="Muebles" style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.5s ease' }} onMouseOver={e => (e.currentTarget.style.transform = 'scale(1.05)')} onMouseOut={e => (e.currentTarget.style.transform = 'scale(1)')} />
-              <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'flex-end', padding: '2rem' }}>
-                <h3 style={{ color: 'var(--blanco)', margin: 0, fontSize: '1.8rem' }}>Muebles</h3>
-              </div>
-            </Link>
-            {/* Categoria 2 */}
-            <Link to="/catalogo?categoria=Cajas decorativas" style={{ position: 'relative', borderRadius: '12px', overflow: 'hidden', height: '300px', display: 'block', textDecoration: 'none' }}>
-              <img src="/uploads/caja.png" alt="Cajas Decorativas" style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.5s ease' }} onMouseOver={e => (e.currentTarget.style.transform = 'scale(1.05)')} onMouseOut={e => (e.currentTarget.style.transform = 'scale(1)')} />
-              <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'flex-end', padding: '2rem' }}>
-                <h3 style={{ color: 'var(--blanco)', margin: 0, fontSize: '1.8rem' }}>Cajas Decorativas</h3>
-              </div>
-            </Link>
-            {/* Categoria 3 */}
-            <Link to="/catalogo?categoria=Cajas para verduras" style={{ position: 'relative', borderRadius: '12px', overflow: 'hidden', height: '300px', display: 'block', textDecoration: 'none' }}>
-              <img src="/uploads/cajon.png" alt="Cajones para Verduras" style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.5s ease' }} onMouseOver={e => (e.currentTarget.style.transform = 'scale(1.05)')} onMouseOut={e => (e.currentTarget.style.transform = 'scale(1)')} />
-              <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'flex-end', padding: '2rem' }}>
-                <h3 style={{ color: 'var(--blanco)', margin: 0, fontSize: '1.8rem', lineHeight: '1.2' }}>Cajones para Verduras</h3>
-              </div>
-            </Link>
+            {categoriasDestacadas.map((cat, idx) => (
+              <Link key={idx} to={`/catalogo?categoria=${encodeURIComponent(cat.nombre as string)}`} style={{ position: 'relative', borderRadius: '12px', overflow: 'hidden', height: '300px', display: 'block', textDecoration: 'none' }}>
+                <img src={cat.imagen} alt={cat.nombre as string} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.5s ease' }} onMouseOver={e => (e.currentTarget.style.transform = 'scale(1.05)')} onMouseOut={e => (e.currentTarget.style.transform = 'scale(1)')} />
+                <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'flex-end', padding: '2rem' }}>
+                  <h3 style={{ color: 'var(--blanco)', margin: 0, fontSize: '1.8rem', lineHeight: '1.2' }}>{cat.nombre}</h3>
+                </div>
+              </Link>
+            ))}
           </div>
         </div>
       </section>

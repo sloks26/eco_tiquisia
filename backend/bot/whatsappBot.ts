@@ -34,11 +34,12 @@ const waclient = new Client({
       '--disable-setuid-sandbox',
       '--disable-dev-shm-usage',
       '--disable-accelerated-2d-canvas',
-      '--no-first-run',
-      '--no-zygote',
-      '--single-process',
       '--disable-gpu'
     ] 
+  },
+  webVersionCache: {
+    type: 'remote',
+    remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html'
   }
 });
 
@@ -68,7 +69,7 @@ waclient.on('message', async (msg: any) => {
   // Ignoramos mensajes entrantes ya que el bot ahora es solo para notificaciones administrativas.
 });
 
-export const notifyAdminNewOrder = async (order: any, adminPhone: string = '50688888888') => {
+export const notifyAdminNewOrder = async (order: any, adminPhone: string = process.env.ADMIN_PHONE || '50688888888') => {
   try {
     if (botState.status !== 'CONNECTED' || !botState.client) {
       console.log('Bot no conectado. No se pudo enviar notificación de orden.');
@@ -90,10 +91,34 @@ export const notifyAdminNewOrder = async (order: any, adminPhone: string = '5068
   }
 };
 
+import fs from 'fs';
+import path from 'path';
+
 export const initBot = () => {
   try {
+    const sessionDir = process.env.WHATSAPP_SESSION_NAME || 'sesion_ecotiquisia';
+    const lockPath = path.join(process.cwd(), '.wwebjs_auth', `session-${sessionDir}`, 'SingletonLock');
+    if (fs.existsSync(lockPath)) {
+      console.log('Borrando SingletonLock para evitar bloqueo de Chromium...');
+      fs.unlinkSync(lockPath);
+    }
     waclient.initialize();
   } catch(e) {
     console.log("Error initializing wa client", e);
   }
 };
+
+const cleanup = async () => {
+  console.log('Cerrando cliente de WhatsApp y Chromium...');
+  try {
+    if (botState.client) {
+      await botState.client.destroy();
+    }
+  } catch (e) {
+    console.error('Error al cerrar waclient:', e);
+  }
+  process.exit(0);
+};
+
+process.on('SIGINT', cleanup);
+process.on('SIGTERM', cleanup);

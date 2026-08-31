@@ -29,7 +29,9 @@ router.get('/:id', async (req, res) => {
 // POST protegido
 router.post('/', authMiddleware, async (req, res) => {
   try {
-    const nuevo = new ProductModel({ id: `p_${Date.now()}`, ...req.body });
+    const data = { ...req.body };
+    delete data.id;
+    const nuevo = new ProductModel({ id: `p_${Date.now()}`, ...data });
     await nuevo.save();
     res.json(nuevo);
   } catch (err) {
@@ -59,20 +61,35 @@ router.delete('/:id', authMiddleware, async (req, res) => {
 
 // POST Imagen protegido
 router.post('/:id/media', authMiddleware, uploadProducto.array('media', 4), async (req, res) => {
-  if (!req.files || (Array.isArray(req.files) && req.files.length === 0)) {
-    return res.status(400).json({ error: 'No se recibió archivo o tipo no permitido' });
-  }
   try {
-    const files = req.files as Express.Multer.File[];
-    const fileUrls = files.map(file => `/uploads/${file.filename}`);
+    const files = (req.files || []) as Express.Multer.File[];
+    let existingImages: any[] = [];
     
-    // We update 'imagen' to the first one for backwards compatibility
-    // And 'imagenes' to all of them
-    const updateData: any = { imagenes: fileUrls };
-    if (fileUrls.length > 0) updateData.imagen = fileUrls[0];
+    if (req.body.existingImages) {
+      try {
+        existingImages = JSON.parse(req.body.existingImages);
+      } catch (e) {
+        // if not JSON, fallback
+      }
+    }
+
+    const finalUrls: string[] = [];
+    let fileIndex = 0;
+    
+    for (let i = 0; i < 4; i++) {
+      if (existingImages[i]) {
+        finalUrls.push(existingImages[i]);
+      } else if (fileIndex < files.length) {
+        finalUrls.push(`/uploads/${files[fileIndex].filename}`);
+        fileIndex++;
+      }
+    }
+
+    const updateData: any = { imagenes: finalUrls };
+    if (finalUrls.length > 0) updateData.imagen = finalUrls[0];
 
     await ProductModel.findOneAndUpdate({ id: req.params.id }, updateData);
-    res.json({ success: true, urls: fileUrls });
+    res.json({ success: true, urls: finalUrls });
   } catch (err) {
     res.status(500).json({ error: 'Error subiendo imagen' });
   }
