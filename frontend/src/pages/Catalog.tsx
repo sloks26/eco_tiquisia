@@ -102,7 +102,7 @@ const Catalog = () => {
               marginBottom: '0.4rem',
             }}
           >
-            Eco Tiquisia · Catálogo Artesanal
+            Eco Tiquicia · Catálogo Artesanal
           </p>
           <div
             style={{

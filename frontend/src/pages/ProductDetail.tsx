@@ -563,7 +563,7 @@ const ProductDetail = () => {
 
             <a
               href={getWhatsAppUrl(
-                `Hola Eco Tiquisia, me interesa "${producto.nombre}" (${cantidad} ud/s). ¿Me pueden brindar información sobre medidas, grabado o envío?`
+                `Hola Eco Tiquicia, me interesa "${producto.nombre}" (${cantidad} ud/s). ¿Me pueden brindar información sobre medidas, grabado o envío?`
               )}
               target="_blank"
               rel="noreferrer"

@@ -74,7 +74,7 @@ router.put(
       const updated = await ProductModel.findOneAndUpdate(
         { id },
         { $set: req.body },
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
       );
       if (!updated) return res.status(404).json({ error: 'Producto no encontrado' });
       await logAdminAction(req, 'product_update', id, { nombre: updated.nombre });

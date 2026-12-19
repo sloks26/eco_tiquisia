@@ -343,7 +343,7 @@ export const Header: React.FC<{ categorias: string[] }> = ({ categorias }) => {
             >
               <a
                 href={getWhatsAppUrl(
-                  'Hola, me gustaría consultar sobre los productos de Eco Tiquisia.'
+                  'Hola, me gustaría consultar sobre los productos de Eco Tiquicia.'
                 )}
                 target="_blank"
                 rel="noreferrer"

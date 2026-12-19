@@ -43,7 +43,7 @@ waclient.on('qr', async (qr: string) => {
 waclient.on('ready', () => {
   botState.status = 'CONNECTED';
   botState.qrDataUrl = '';
-  console.log('✅ Bot de Eco Tiquisia conectado y listo para atender!');
+  console.log('✅ Bot de Eco Tiquicia conectado y listo para atender!');
 });
 
 waclient.on('disconnected', (reason: any) => {

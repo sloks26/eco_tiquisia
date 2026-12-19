@@ -169,7 +169,7 @@ export const AboutAndReviewsSection: React.FC<AboutAndReviewsSectionProps> = ({
               }}
             >
               {config.textos?.nosotrosTexto ||
-                'En Eco Tiquisia creamos piezas funcionales, duraderas y elegantes en madera seleccionada. Cada caja, huacal y mueble refleja dedicación artesanal costarricense.'}
+                'En Eco Tiquicia creamos piezas funcionales, duraderas y elegantes en madera seleccionada. Cada caja, huacal y mueble refleja dedicación artesanal costarricense.'}
             </p>
 
             <div
@@ -256,7 +256,7 @@ export const AboutAndReviewsSection: React.FC<AboutAndReviewsSectionProps> = ({
           <div>
             <OptimizedPicture
               src={config.nosotros_file || '/uploads/nosotros.png'}
-              alt="Acabado artesanal en madera en el taller Eco Tiquisia"
+              alt="Acabado artesanal en madera en el taller Eco Tiquicia"
               loading="lazy"
               pictureStyle={{ height: 'auto' }}
               onError={(e) => {

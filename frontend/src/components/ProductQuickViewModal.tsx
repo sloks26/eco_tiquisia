@@ -327,7 +327,7 @@ const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({ product, 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
               <a
                 href={getWhatsAppUrl(
-                  `Hola Eco Tiquisia, me interesa el producto: ${product.nombre}. ¿Me brindan información o cotización?`
+                  `Hola Eco Tiquicia, me interesa el producto: ${product.nombre}. ¿Me brindan información o cotización?`
                 )}
                 target="_blank"
                 rel="noreferrer"

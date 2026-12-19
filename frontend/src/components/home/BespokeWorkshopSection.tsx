@@ -77,7 +77,7 @@ export const BespokeWorkshopSection: React.FC = () => {
       ? `\n- Medidas estimadas: ${bespokeMeasure.trim()}`
       : '';
     return getWhatsAppUrl(
-      `Hola Eco Tiquisia, me gustaría cotizar una pieza a medida:\n` +
+      `Hola Eco Tiquicia, me gustaría cotizar una pieza a medida:\n` +
         `- Estilo: ${bespokeStyle}\n` +
         `- Acabado: ${bespokeFinish}\n` +
         `- Personalización: ${bespokeEngraving}\n` +

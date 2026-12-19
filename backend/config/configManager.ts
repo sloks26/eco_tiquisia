@@ -45,7 +45,7 @@ export interface ConfigData {
 }
 
 const DEFAULT_CONFIG: ConfigData = {
-  nombre_negocio: 'Eco Tiquisia',
+  nombre_negocio: 'Eco Tiquicia',
   hero_file: '/uploads/hero.png',
   nosotros_file: '/uploads/nosotros.png',
   passwords: {},
@@ -98,7 +98,7 @@ const DEFAULT_CONFIG: ConfigData = {
       'Productos artesanales costarricenses, elaborados con maderas seleccionadas de forma sostenible.',
     nosotrosTitulo: 'Artesanía y Sostenibilidad.',
     nosotrosTexto:
-      'En Eco Tiquisia, creemos en crear piezas que sean tanto funcionales como hermosas. Trabajamos de la mano con la naturaleza para llevar lo mejor de la madera a tu hogar.',
+      'En Eco Tiquicia, creemos en crear piezas que sean tanto funcionales como hermosas. Trabajamos de la mano con la naturaleza para llevar lo mejor de la madera a tu hogar.',
     contactoDireccion: 'San José, Costa Rica',
     contactoTelefono: '50688888888',
     contactoEmail: 'info@ecotiquisia.com',

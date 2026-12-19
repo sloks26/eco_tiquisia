@@ -72,7 +72,7 @@ export const AdminLoginModal: React.FC<{ onClose: () => void }> = ({ onClose }) 
         <div style={{ width: '100%', maxWidth: '400px' }}>
           <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
             <h2 style={{ color: 'var(--verde-bosque)', fontSize: '2.5rem', margin: 0 }}>
-              Eco Tiquisia
+              Eco Tiquicia
             </h2>
             <p
               style={{

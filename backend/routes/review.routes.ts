@@ -62,7 +62,7 @@ router.put(
       const updated = await ReviewModel.findByIdAndUpdate(
         id,
         { $set: { estado: req.body.estado } },
-        { new: true }
+        { returnDocument: 'after' }
       );
       if (!updated) return res.status(404).json({ error: 'Reseña no encontrada.' });
       await logAdminAction(req, 'review_status_update', id, { estado: req.body.estado });

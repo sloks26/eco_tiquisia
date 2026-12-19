@@ -146,7 +146,7 @@ export const Footer: React.FC<{ categorias: string[] }> = ({ categorias }) => {
                   href="https://www.facebook.com/CajasdemaderaECOTiquicia?locale=es_LA"
                   target="_blank"
                   rel="noreferrer"
-                  aria-label="Facebook de Eco Tiquisia"
+                  aria-label="Facebook de Eco Tiquicia"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -162,7 +162,7 @@ export const Footer: React.FC<{ categorias: string[] }> = ({ categorias }) => {
                   href="https://www.instagram.com/eco_tiquicia/"
                   target="_blank"
                   rel="noreferrer"
-                  aria-label="Instagram de Eco Tiquisia"
+                  aria-label="Instagram de Eco Tiquicia"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -175,10 +175,10 @@ export const Footer: React.FC<{ categorias: string[] }> = ({ categorias }) => {
                   </svg>
                 </a>
                 <a
-                  href={getWhatsAppUrl('Hola, me gustaría hacer una consulta sobre Eco Tiquisia')}
+                  href={getWhatsAppUrl('Hola, me gustaría hacer una consulta sobre Eco Tiquicia')}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label="WhatsApp de Eco Tiquisia"
+                  aria-label="WhatsApp de Eco Tiquicia"
                 >
                   <MessageCircle size={22} aria-hidden="true" />
                 </a>

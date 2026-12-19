@@ -46,7 +46,7 @@ const OrderSchema = new mongoose.Schema({
 OrderSchema.index({ estado: 1, fecha: -1 });
 
 const SiteConfigSchema = new mongoose.Schema({
-  nombre_negocio: { type: String, default: 'Eco Tiquisia' },
+  nombre_negocio: { type: String, default: 'Eco Tiquicia' },
   hero_file: { type: String, default: '/uploads/hero.png' },
   nosotros_file: { type: String, default: '/uploads/nosotros.png' },
   textos: { type: Object, default: {} },
