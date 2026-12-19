@@ -7,6 +7,7 @@ import productRoutes from './product.routes';
 import orderRoutes from './order.routes';
 import configRoutes from './config.routes';
 import reviewRoutes from './review.routes';
+import categoryRoutes from './category.routes';
 
 const router = express.Router();
 
@@ -16,6 +17,7 @@ router.use('/productos', productRoutes);
 router.use('/ordenes', orderRoutes);
 router.use('/config', configRoutes);
 router.use('/reviews', reviewRoutes);
+router.use('/categorias', categoryRoutes);
 
 // Mantener compatibilidad con los endpoints viejos de config si es necesario, 
 // pero en nuestro refactor el GET config es `/api/config/`

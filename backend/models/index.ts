@@ -55,8 +55,14 @@ const ReviewSchema = new mongoose.Schema({
   fecha: { type: Date, default: Date.now }
 });
 
+const CategorySchema = new mongoose.Schema({
+  nombre: { type: String, required: true, unique: true },
+  orden: { type: Number, default: 0 }
+});
+
 export const ProductModel = mongoose.model('Product', ProductSchema);
 export const OrderModel = mongoose.model('Order', OrderSchema);
 export const SiteConfigModel = mongoose.model('SiteConfig', SiteConfigSchema);
 export const AdminUserModel = mongoose.model('AdminUser', AdminUserSchema);
 export const ReviewModel = mongoose.model('Review', ReviewSchema);
+export const CategoryModel = mongoose.model('Category', CategorySchema);
