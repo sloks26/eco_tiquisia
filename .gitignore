@@ -4,6 +4,7 @@ node_modules/
 # Variables de entorno (NUNCA subir al repo)
 .env
 *.env
+frontend/.env
 
 # Sesión de WhatsApp (datos sensibles de autenticación)
 backend/.wwebjs_auth/
@@ -12,15 +13,19 @@ backend/.wwebjs_cache/
 # Archivos compilados (se generan con tsc/vite build)
 backend/dist/
 frontend/dist/
+*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+.vercel
 
-# Imágenes subidas por usuarios (se gestionan en el servidor)
+# Imágenes subidas por usuarios y comprobantes privados
 backend/uploads/*.png
 backend/uploads/*.jpg
 backend/uploads/*.jpeg
 backend/uploads/*.webp
 backend/uploads/*.gif
-# Pero SÍ subir el .gitkeep para que la carpeta exista
 !backend/uploads/.gitkeep
+backend/private_uploads/
 
 # Archivos de configuración con datos sensibles
 config.json
