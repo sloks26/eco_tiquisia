@@ -107,6 +107,42 @@ const ProductDetail = () => {
     }
   }, [lightboxOpen]);
 
+  useEffect(() => {
+    if (!producto) return;
+    const scriptId = 'product-jsonld';
+    const existing = document.getElementById(scriptId);
+    if (existing) existing.remove();
+
+    const imgs = getProductImages(producto).map((src) =>
+      src.startsWith('http') ? src : `https://ecotiquiciademo.vercel.app${src}`
+    );
+    const schema = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: producto.nombre,
+      description: producto.descripcion,
+      category: producto.categoria,
+      image: imgs.length > 0 ? imgs : undefined,
+      brand: { '@type': 'Brand', name: 'Eco Tiquicia' },
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'CRC',
+        price: parseFloat(producto.precio),
+        availability: 'https://schema.org/InStock',
+        url: window.location.href,
+      },
+    };
+
+    const script = document.createElement('script');
+    script.id = scriptId;
+    script.type = 'application/ld+json';
+    script.textContent = JSON.stringify(schema);
+    document.head.appendChild(script);
+    return () => {
+      script.remove();
+    };
+  }, [producto]);
+
   if (loading) {
     return (
       <div className="container py-2" style={{ paddingBlock: '2.5rem' }}>
@@ -538,6 +574,56 @@ const ProductDetail = () => {
               <span style={{ fontSize: '0.88rem', color: 'var(--cafe-madera)', fontWeight: 600 }}>
                 Subtotal: {formatPrice(parseFloat(currentPrice) * cantidad)}
               </span>
+            </div>
+          </div>
+
+          {producto.precioPorMayor &&
+            parseFloat(producto.precioPorMayor) > 0 &&
+            parseFloat(producto.precioPorMayor) < parseFloat(producto.precio) && (
+              <div className="wholesale-tier-card">
+                <table className="wholesale-tier-table" aria-label="Tabla de precios por volumen">
+                  <thead>
+                    <tr>
+                      <th>Cantidad</th>
+                      <th>Precio c/u</th>
+                      <th>Ahorro</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className={!isWholesale ? 'active-tier' : ''}>
+                      <td>1 a 5 uds</td>
+                      <td>{formatPrice(producto.precio)}</td>
+                      <td>Precio regular</td>
+                    </tr>
+                    <tr className={isWholesale ? 'active-tier' : ''}>
+                      <td>6+ uds (por mayor)</td>
+                      <td>{formatPrice(producto.precioPorMayor)}</td>
+                      <td>
+                        -
+                        {Math.round(
+                          (1 - parseFloat(producto.precioPorMayor) / parseFloat(producto.precio)) *
+                            100
+                        )}
+                        %
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+          <div className="delivery-times-card" aria-label="Tiempos estimados de entrega">
+            <div>
+              <span className="delivery-times-label">Elaboración y grabado</span>
+              <span className="delivery-times-value">2–5 días hábiles</span>
+            </div>
+            <div>
+              <span className="delivery-times-label">Envío GAM</span>
+              <span className="delivery-times-value">1–2 días hábiles</span>
+            </div>
+            <div>
+              <span className="delivery-times-label">Resto del país</span>
+              <span className="delivery-times-value">2–4 días hábiles</span>
             </div>
           </div>
 

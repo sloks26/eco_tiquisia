@@ -14,6 +14,39 @@ import {
 import { useCategories } from '../hooks/useCategories';
 
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
+type OccasionId = 'all' | 'bodas' | 'corporativo' | 'cocina' | 'hogar';
+
+const OCCASION_FILTERS: { id: OccasionId; label: string; keywords: string[] }[] = [
+  { id: 'all', label: 'Todas las ocasiones', keywords: [] },
+  {
+    id: 'bodas',
+    label: 'Bodas y Eventos',
+    keywords: ['cofre', 'estuche', 'vino', 'broche', 'anillo', 'boda', 'corrediz', 'regalo'],
+  },
+  {
+    id: 'corporativo',
+    label: 'Regalos Corporativos',
+    keywords: ['grabada', 'exhibidor', 'vino', 'té', 'te ', 'portacervezas', 'estuche', 'empaque'],
+  },
+  {
+    id: 'cocina',
+    label: 'Cocina y Mesa',
+    keywords: ['cocina', 'bandeja', 'tabla', 'té', 'especier', 'portavasos', 'cervez', 'vino'],
+  },
+  {
+    id: 'hogar',
+    label: 'Hogar y Orden',
+    keywords: ['huacal', 'cajón', 'verdura', 'canasta', 'organiz', 'almacen', 'mueble', 'mesa'],
+  },
+];
+
+const matchesOccasion = (product: Product, occasion: OccasionId): boolean => {
+  if (occasion === 'all') return true;
+  const def = OCCASION_FILTERS.find((o) => o.id === occasion);
+  if (!def) return true;
+  const haystack = `${product.nombre} ${product.categoria} ${product.descripcion}`.toLowerCase();
+  return def.keywords.some((kw) => haystack.includes(kw));
+};
 
 const Catalog = () => {
   const [productos, setProductos] = useState<Product[]>(
@@ -22,6 +55,7 @@ const Catalog = () => {
   const categoriasApi = useCategories();
   const [loading, setLoading] = useState(() => !getCachedJson<Product[]>('/api/productos'));
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedOccasion, setSelectedOccasion] = useState<OccasionId>('all');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
@@ -67,7 +101,11 @@ const Catalog = () => {
   };
 
   const productosFiltrados = useMemo(() => {
-    const base = filterProducts(sortProductsForShowcase(productos), selectedCategory, searchQuery);
+    const base = filterProducts(
+      sortProductsForShowcase(productos),
+      selectedCategory,
+      searchQuery
+    ).filter((p) => matchesOccasion(p, selectedOccasion));
 
     if (sortBy === 'price-asc') {
       return [...base].sort((a, b) => parseFloat(a.precio) - parseFloat(b.precio));
@@ -79,7 +117,7 @@ const Catalog = () => {
       return [...base].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     }
     return base;
-  }, [productos, selectedCategory, searchQuery, sortBy]);
+  }, [productos, selectedCategory, searchQuery, selectedOccasion, sortBy]);
 
   return (
     <div>
@@ -243,6 +281,20 @@ const Catalog = () => {
                 <option value="name-asc">Nombre: A–Z</option>
               </select>
             </div>
+          </div>
+
+          <div className="occasion-pills" role="group" aria-label="Filtrar por ocasión">
+            {OCCASION_FILTERS.map((occ) => (
+              <button
+                key={occ.id}
+                type="button"
+                className="occasion-pill"
+                aria-pressed={selectedOccasion === occ.id}
+                onClick={() => setSelectedOccasion(occ.id)}
+              >
+                {occ.label}
+              </button>
+            ))}
           </div>
         </div>
 

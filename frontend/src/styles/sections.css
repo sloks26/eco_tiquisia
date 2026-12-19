@@ -78,6 +78,102 @@
   border-block-end: 3px solid var(--dorado-laton);
 }
 
+.occasion-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.occasion-pill {
+  padding: 0.42rem 0.95rem;
+  border-radius: 9999px;
+  border: 1px solid var(--borde-suave);
+  background-color: var(--crema-clara);
+  color: var(--verde-bosque);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  min-block-size: 38px;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.occasion-pill:hover {
+  border-color: var(--dorado-laton);
+}
+
+.occasion-pill[aria-pressed='true'] {
+  background-color: var(--verde-bosque);
+  border-color: var(--verde-bosque);
+  color: var(--blanco);
+  font-weight: 600;
+}
+
+.wholesale-tier-card {
+  border: 1px solid var(--borde-suave);
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: var(--crema-clara);
+}
+
+.wholesale-tier-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.wholesale-tier-table th,
+.wholesale-tier-table td {
+  padding: 0.65rem 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(24, 48, 34, 0.08);
+}
+
+.wholesale-tier-table th {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--verde-oliva);
+  font-weight: 700;
+}
+
+.wholesale-tier-table tr:last-child td {
+  border-bottom: none;
+}
+
+.wholesale-tier-table tr.active-tier td {
+  background-color: rgba(24, 48, 34, 0.06);
+  font-weight: 700;
+  color: var(--verde-bosque);
+}
+
+.delivery-times-card {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0.95rem 1rem;
+  border-radius: 12px;
+  background-color: var(--crema-natural);
+  border: 1px solid var(--borde-suave);
+}
+
+.delivery-times-label {
+  display: block;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--verde-oliva);
+  font-weight: 700;
+}
+
+.delivery-times-value {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--verde-bosque);
+}
+
 .laser-feature-section {
   background: linear-gradient(180deg, #0b1610 0%, #102016 100%);
   color: var(--crema-natural);
@@ -278,6 +374,10 @@
   }
   .bespoke-gallery-grid {
     gap: 0.6rem;
+  }
+  .delivery-times-card {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
   }
 }
 
