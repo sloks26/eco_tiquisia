@@ -10,7 +10,7 @@ export const botState: any = {
   client: null,
   lastBotReplies: {} as Record<string, string[]>,
   mutedChats: {} as Record<string, number>,
-  isProcessing: {} as Record<string, boolean>
+  isProcessing: {} as Record<string, boolean>,
 };
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
@@ -27,20 +27,23 @@ ENVÍOS: Realizamos envíos a todo el país.
 `;
 
 const waclient = new Client({
-  authStrategy: new LocalAuth({ clientId: process.env.WHATSAPP_SESSION_NAME || 'sesion_ecotiquisia' }),
-  puppeteer: { 
+  authStrategy: new LocalAuth({
+    clientId: process.env.WHATSAPP_SESSION_NAME || 'sesion_ecotiquisia',
+  }),
+  puppeteer: {
     args: [
-      '--no-sandbox', 
+      '--no-sandbox',
       '--disable-setuid-sandbox',
       '--disable-dev-shm-usage',
       '--disable-accelerated-2d-canvas',
-      '--disable-gpu'
-    ] 
+      '--disable-gpu',
+    ],
   },
   webVersionCache: {
     type: 'remote',
-    remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html'
-  }
+    remotePath:
+      'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html',
+  },
 });
 
 botState.client = waclient;
@@ -69,21 +72,29 @@ waclient.on('message', async (msg: any) => {
   // Ignoramos mensajes entrantes ya que el bot ahora es solo para notificaciones administrativas.
 });
 
-export const notifyAdminNewOrder = async (order: any, adminPhone: string = process.env.ADMIN_PHONE || '50688888888') => {
+export const notifyAdminNewOrder = async (
+  order: any,
+  adminPhone: string = process.env.ADMIN_PHONE || '50688888888'
+) => {
   try {
     if (botState.status !== 'CONNECTED' || !botState.client) {
       console.log('Bot no conectado. No se pudo enviar notificación de orden.');
       return;
     }
     const chatId = `${adminPhone}@c.us`;
-    const totalFormateado = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', minimumFractionDigits: 0 }).format(order.total);
-    const mensaje = `¡NUEVA VENTA DESDE LA WEB!\n\n` +
+    const totalFormateado = new Intl.NumberFormat('es-CR', {
+      style: 'currency',
+      currency: 'CRC',
+      minimumFractionDigits: 0,
+    }).format(order.total);
+    const mensaje =
+      `¡NUEVA VENTA DESDE LA WEB!\n\n` +
       `Hola admin, el cliente ${order.cliente.nombre} acaba de realizar y pagar un pedido en la página.\n\n` +
       `ID de Orden: ${order.id}\n` +
       `Total pagado: ${totalFormateado}\n` +
       `Teléfono Cliente: ${order.cliente.telefono}\n\n` +
       `Por favor, revisa el Modo Administrativo (Dashboard) para validar el comprobante de pago y preparar el envío.`;
-    
+
     await botState.client.sendMessage(chatId, mensaje);
     console.log(`Notificación enviada al admin (${adminPhone}) sobre la orden ${order.id}`);
   } catch (error) {
@@ -97,14 +108,19 @@ import path from 'path';
 export const initBot = () => {
   try {
     const sessionDir = process.env.WHATSAPP_SESSION_NAME || 'sesion_ecotiquisia';
-    const lockPath = path.join(process.cwd(), '.wwebjs_auth', `session-${sessionDir}`, 'SingletonLock');
+    const lockPath = path.join(
+      process.cwd(),
+      '.wwebjs_auth',
+      `session-${sessionDir}`,
+      'SingletonLock'
+    );
     if (fs.existsSync(lockPath)) {
       console.log('Borrando SingletonLock para evitar bloqueo de Chromium...');
       fs.unlinkSync(lockPath);
     }
     waclient.initialize();
-  } catch(e) {
-    console.log("Error initializing wa client", e);
+  } catch (e) {
+    console.log('Error initializing wa client', e);
   }
 };
 

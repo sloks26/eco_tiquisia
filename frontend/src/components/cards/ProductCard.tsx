@@ -47,7 +47,6 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView, priorit
 
   return (
     <article className="product-card card-3d-light" onPointerEnter={handlePointerEnter}>
-
       <div className="product-card-media">
         {product.oferta && (
           <div className="product-card-badges">

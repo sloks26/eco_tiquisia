@@ -1,8 +1,8 @@
 /* Clean sculpted 4-sided 3D rounded cards — zero neon/glowing perimeter effects */
 
 .card-3d-light {
-  background-color: #FFFFFF;
-  background-image: linear-gradient(180deg, #FFFFFF 0%, #F7F1E6 100%);
+  background-color: #ffffff;
+  background-image: linear-gradient(180deg, #ffffff 0%, #f7f1e6 100%);
   border-radius: 1.75rem;
   border: none;
   translate: 0 0;
@@ -21,7 +21,7 @@
   background-image:
     radial-gradient(520px circle at 16% 12%, rgba(168, 131, 64, 0.16) 0%, transparent 55%),
     radial-gradient(480px circle at 88% 88%, rgba(79, 99, 57, 0.22) 0%, transparent 50%),
-    linear-gradient(180deg, #162B1F 0%, #0E1C14 100%);
+    linear-gradient(180deg, #162b1f 0%, #0e1c14 100%);
   color: var(--crema-natural);
   border-radius: 1.75rem;
   border: none;
@@ -156,7 +156,9 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
-  transition: transform 0.55s ease, opacity 0.35s ease;
+  transition:
+    transform 0.55s ease,
+    opacity 0.35s ease;
 }
 
 .product-card-media img.secondary-img {
@@ -199,7 +201,7 @@
 }
 
 .badge-oferta {
-  background-color: #9E2A2B;
+  background-color: #9e2a2b;
   color: var(--blanco);
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
@@ -217,7 +219,9 @@
   gap: 0.5rem;
   opacity: 0;
   transform: translateY(6px);
-  transition: opacity 0.25s ease, transform 0.25s ease;
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
   z-index: 3;
 }
 
@@ -257,7 +261,9 @@
   gap: 0.35rem;
   min-block-size: 38px;
   box-shadow: 0 6px 14px rgba(24, 48, 34, 0.14);
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .hover-bar-btn:hover {
@@ -342,7 +348,10 @@
   gap: 0.35rem;
   min-block-size: 38px;
   box-shadow: 0 3px 8px -2px rgba(24, 48, 34, 0.08);
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
   white-space: nowrap;
 }
 
@@ -380,7 +389,12 @@
 .category-card-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(14, 24, 18, 0.9) 0%, rgba(14, 24, 18, 0.28) 50%, rgba(0, 0, 0, 0) 100%);
+  background: linear-gradient(
+    to top,
+    rgba(14, 24, 18, 0.9) 0%,
+    rgba(14, 24, 18, 0.28) 50%,
+    rgba(0, 0, 0, 0) 100%
+  );
   display: flex;
   flex-direction: column;
   justify-content: flex-end;

@@ -21,7 +21,7 @@ router.post('/', authMiddleware, async (req, res) => {
     if (!nombre) {
       return res.status(400).json({ error: 'El nombre es requerido' });
     }
-    
+
     // Check if exists
     const existing = await CategoryModel.findOne({ nombre: new RegExp(`^${nombre}$`, 'i') });
     if (existing) {
@@ -47,8 +47,8 @@ router.delete('/:id', authMiddleware, async (req, res) => {
     // Check if products use this category
     const productsInUse = await ProductModel.countDocuments({ categoria: category.nombre });
     if (productsInUse > 0) {
-      return res.status(400).json({ 
-        error: `No se puede eliminar. Hay ${productsInUse} producto(s) usando esta categoría. Reasígnelos primero.` 
+      return res.status(400).json({
+        error: `No se puede eliminar. Hay ${productsInUse} producto(s) usando esta categoría. Reasígnelos primero.`,
       });
     }
 

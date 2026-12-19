@@ -10,49 +10,59 @@ const AdminDashboard = () => {
   const [ordenes, setOrdenes] = useState<any[]>([]);
   const [productos, setProductos] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
-  
+
   // Formulario de productos
   const [formData, setFormData] = useState({
-    id: '', nombre: '', categoria: '', precio: '', precioPorMayor: '', descripcion: '', dimensiones: '', tipoMadera: '', oferta: false, imagen: '', imagenes: [] as string[]
+    id: '',
+    nombre: '',
+    categoria: '',
+    precio: '',
+    precioPorMayor: '',
+    descripcion: '',
+    dimensiones: '',
+    tipoMadera: '',
+    oferta: false,
+    imagen: '',
+    imagenes: [] as string[],
   });
   const [imageFiles, setImageFiles] = useState<(File | null)[]>([null, null, null, null]);
 
   // Formulario de configuracion
   const [heroImage, setHeroImage] = useState<File | null>(null);
   const [aboutImage, setAboutImage] = useState<File | null>(null);
-  
+
   // Bot status
-  const [botStatus, setBotStatus] = useState<{status: string, qr: string} | null>(null);
+  const [botStatus, setBotStatus] = useState<{ status: string; qr: string } | null>(null);
 
   useEffect(() => {
     fetchData();
-    
+
     // Polling del estado del bot cada 5 segundos si no está conectado
     const interval = setInterval(() => {
       const token = localStorage.getItem('adminToken');
-      fetch('/api/bot/status', { 
-        headers: { 'Authorization': `Bearer ${token}` },
-        cache: 'no-store' 
+      fetch('/api/bot/status', {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
       })
-      .then(res => res.json())
-      .then(data => {
-        setBotStatus(data);
-      })
-      .catch(console.error);
+        .then((res) => res.json())
+        .then((data) => {
+          setBotStatus(data);
+        })
+        .catch(console.error);
     }, 5000);
-    
+
     return () => clearInterval(interval);
   }, []);
 
   const fetchData = async () => {
     const token = localStorage.getItem('adminToken');
-    const headers = { 'Authorization': `Bearer ${token}` };
+    const headers = { Authorization: `Bearer ${token}` };
     try {
       const [metRes, ordRes, prodRes, revRes] = await Promise.all([
         fetch('/api/config/metricas', { headers }),
         fetch('/api/ordenes', { headers }),
         fetch('/api/productos'),
-        fetch('/api/reviews', { headers })
+        fetch('/api/reviews', { headers }),
       ]);
       setMetricas(await metRes.json());
       setOrdenes(await ordRes.json());
@@ -67,18 +77,19 @@ const AdminDashboard = () => {
     const token = localStorage.getItem('adminToken');
     await fetch(`/api/ordenes/${id}/estado`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-      body: JSON.stringify({ estado })
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ estado }),
     });
     fetchData();
   };
 
   const deleteOrder = async (id: string) => {
-    if (!confirm('¿Seguro que deseas eliminar este pedido? Esta acción no se puede deshacer.')) return;
+    if (!confirm('¿Seguro que deseas eliminar este pedido? Esta acción no se puede deshacer.'))
+      return;
     const token = localStorage.getItem('adminToken');
     await fetch(`/api/ordenes/${id}`, {
       method: 'DELETE',
-      headers: { 'Authorization': `Bearer ${token}` }
+      headers: { Authorization: `Bearer ${token}` },
     });
     fetchData();
   };
@@ -93,25 +104,29 @@ const AdminDashboard = () => {
       const token = localStorage.getItem('adminToken');
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify(formData)
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(formData),
       });
       const data = await res.json();
       const productId = isEdit ? formData.id : data.id;
 
-      const hasFiles = imageFiles.some(f => f !== null);
+      const hasFiles = imageFiles.some((f) => f !== null);
       if (hasFiles || isEdit) {
         const fd = new FormData();
-        
+
         // Always pass the array of existing images exactly as they should be kept
-        const existingImagesForBackend = [0, 1, 2, 3].map(i => {
+        const existingImagesForBackend = [0, 1, 2, 3].map((i) => {
           if (imageFiles[i] !== null) return null; // A new file is replacing this slot
-          return formData.imagenes && formData.imagenes[i] ? formData.imagenes[i] : (i === 0 && formData.imagen ? formData.imagen : null);
+          return formData.imagenes && formData.imagenes[i]
+            ? formData.imagenes[i]
+            : i === 0 && formData.imagen
+              ? formData.imagen
+              : null;
         });
-        
+
         fd.append('existingImages', JSON.stringify(existingImagesForBackend));
 
-        imageFiles.forEach(file => {
+        imageFiles.forEach((file) => {
           if (file) fd.append('media', file);
         });
 
@@ -119,17 +134,31 @@ const AdminDashboard = () => {
         if (hasFiles) {
           await fetch(`/api/productos/${productId}/media`, {
             method: 'POST',
-            headers: { 'Authorization': `Bearer ${token}` },
-            body: fd
+            headers: { Authorization: `Bearer ${token}` },
+            body: fd,
           });
         }
       }
 
-      setFormData({ id: '', nombre: '', categoria: '', precio: '', precioPorMayor: '', descripcion: '', dimensiones: '', tipoMadera: '', oferta: false, imagen: '', imagenes: [] });
+      setFormData({
+        id: '',
+        nombre: '',
+        categoria: '',
+        precio: '',
+        precioPorMayor: '',
+        descripcion: '',
+        dimensiones: '',
+        tipoMadera: '',
+        oferta: false,
+        imagen: '',
+        imagenes: [],
+      });
       setImageFiles([null, null, null, null]);
       fetchData();
       window.dispatchEvent(new Event('productsUpdated'));
-      window.dispatchEvent(new CustomEvent('showToast', { detail: 'Producto guardado correctamente' }));
+      window.dispatchEvent(
+        new CustomEvent('showToast', { detail: 'Producto guardado correctamente' })
+      );
     } catch (err) {
       console.error(err);
       alert('Error guardando producto');
@@ -143,7 +172,11 @@ const AdminDashboard = () => {
       if (heroImage) {
         const fd = new FormData();
         fd.append('hero', heroImage);
-        const res = await fetch('/api/config/hero', { method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: fd });
+        const res = await fetch('/api/config/hero', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: fd,
+        });
         if (!res.ok) {
           alert('Error subiendo la imagen del hero. Intenta de nuevo.');
           return;
@@ -152,7 +185,11 @@ const AdminDashboard = () => {
       if (aboutImage) {
         alert('La subida de imagen de Nosotros requiere actualización del servidor.');
       }
-      window.dispatchEvent(new CustomEvent('showToast', { detail: '✅ Configuración guardada. Recarga la página principal para ver los cambios.' }));
+      window.dispatchEvent(
+        new CustomEvent('showToast', {
+          detail: '✅ Configuración guardada. Recarga la página principal para ver los cambios.',
+        })
+      );
       setHeroImage(null);
       setAboutImage(null);
     } catch (err) {
@@ -164,7 +201,10 @@ const AdminDashboard = () => {
   const deleteProduct = async (id: string) => {
     if (!confirm('¿Seguro que deseas eliminar este producto?')) return;
     const token = localStorage.getItem('adminToken');
-    await fetch(`/api/productos/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+    await fetch(`/api/productos/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
     fetchData();
   };
 
@@ -172,8 +212,8 @@ const AdminDashboard = () => {
     const token = localStorage.getItem('adminToken');
     await fetch(`/api/reviews/${id}/estado`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-      body: JSON.stringify({ estado })
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ estado }),
     });
     fetchData();
   };
@@ -181,7 +221,10 @@ const AdminDashboard = () => {
   const deleteReview = async (id: string) => {
     if (!confirm('¿Seguro que deseas eliminar esta reseña permanentemente?')) return;
     const token = localStorage.getItem('adminToken');
-    await fetch(`/api/reviews/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+    await fetch(`/api/reviews/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
     fetchData();
   };
 
@@ -190,20 +233,39 @@ const AdminDashboard = () => {
     window.location.href = '/';
   };
 
-  if (!metricas) return <div style={{ padding: '2rem', textAlign: 'center' }}>Cargando consola de mando...</div>;
+  if (!metricas)
+    return <div style={{ padding: '2rem', textAlign: 'center' }}>Cargando consola de mando...</div>;
 
-  const chartData = metricas.chartData && metricas.chartData.length > 0 ? metricas.chartData : [
-    { fecha: new Date().toISOString().split('T')[0], ingresos: 0 }
-  ];
+  const chartData =
+    metricas.chartData && metricas.chartData.length > 0
+      ? metricas.chartData
+      : [{ fecha: new Date().toISOString().split('T')[0], ingresos: 0 }];
 
   const isMobile = window.innerWidth <= 768;
 
   return (
-    <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', minHeight: '100vh', backgroundColor: 'var(--crema-natural)' }}>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: isMobile ? 'column' : 'row',
+        minHeight: '100vh',
+        backgroundColor: 'var(--crema-natural)',
+      }}
+    >
       {/* Sidebar desktop / Tabs móvil */}
       {isMobile ? (
         // MÓVIL: barra de tabs horizontal en la parte superior
-        <div style={{ backgroundColor: 'var(--beige-arena)', padding: '0.75rem 0.5rem', borderBottom: '2px solid rgba(0,0,0,0.08)', overflowX: 'auto', display: 'flex', gap: '0.25rem', flexShrink: 0 }}>
+        <div
+          style={{
+            backgroundColor: 'var(--beige-arena)',
+            padding: '0.75rem 0.5rem',
+            borderBottom: '2px solid rgba(0,0,0,0.08)',
+            overflowX: 'auto',
+            display: 'flex',
+            gap: '0.25rem',
+            flexShrink: 0,
+          }}
+        >
           {[
             { key: 'ventas', label: 'Ventas' },
             { key: 'productos', label: 'Productos' },
@@ -224,33 +286,143 @@ const AdminDashboard = () => {
                 whiteSpace: 'nowrap',
                 fontSize: '0.85rem',
               }}
-            >{label}</button>
+            >
+              {label}
+            </button>
           ))}
           <button
             onClick={handleLogout}
-            style={{ marginLeft: 'auto', padding: '0.6rem 1rem', border: 'none', borderRadius: '8px', background: 'transparent', color: 'red', fontWeight: 'bold', cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '0.85rem' }}
-          >Salir</button>
+            style={{
+              marginLeft: 'auto',
+              padding: '0.6rem 1rem',
+              border: 'none',
+              borderRadius: '8px',
+              background: 'transparent',
+              color: 'red',
+              fontWeight: 'bold',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              fontSize: '0.85rem',
+            }}
+          >
+            Salir
+          </button>
         </div>
       ) : (
         // DESKTOP: sidebar lateral
-        <div style={{ width: '280px', backgroundColor: 'var(--beige-arena)', padding: '2rem 1rem', display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
-          <h2 style={{ fontSize: '1.2rem', color: 'var(--verde-bosque)', marginBottom: '3rem', paddingLeft: '1rem', letterSpacing: '2px', textTransform: 'uppercase' }}>
+        <div
+          style={{
+            width: '280px',
+            backgroundColor: 'var(--beige-arena)',
+            padding: '2rem 1rem',
+            display: 'flex',
+            flexDirection: 'column',
+            flexShrink: 0,
+          }}
+        >
+          <h2
+            style={{
+              fontSize: '1.2rem',
+              color: 'var(--verde-bosque)',
+              marginBottom: '3rem',
+              paddingLeft: '1rem',
+              letterSpacing: '2px',
+              textTransform: 'uppercase',
+            }}
+          >
             Consola de Mando
           </h2>
           <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: 1 }}>
-            <button onClick={() => setTab('ventas')} style={{ textAlign: 'left', padding: '1rem', border: 'none', background: tab === 'ventas' ? 'var(--blanco)' : 'transparent', borderRadius: '8px', cursor: 'pointer', fontWeight: tab === 'ventas' ? 'bold' : 'normal', color: 'var(--cafe-madera)' }}>Ventas & Pedidos</button>
-            <button onClick={() => setTab('productos')} style={{ textAlign: 'left', padding: '1rem', border: 'none', background: tab === 'productos' ? 'var(--blanco)' : 'transparent', borderRadius: '8px', cursor: 'pointer', fontWeight: tab === 'productos' ? 'bold' : 'normal', color: 'var(--cafe-madera)' }}>Productos</button>
-            <button onClick={() => setTab('resenas')} style={{ textAlign: 'left', padding: '1rem', border: 'none', background: tab === 'resenas' ? 'var(--blanco)' : 'transparent', borderRadius: '8px', cursor: 'pointer', fontWeight: tab === 'resenas' ? 'bold' : 'normal', color: 'var(--cafe-madera)' }}>Reseñas</button>
-            <button onClick={() => setTab('config')} style={{ textAlign: 'left', padding: '1rem', border: 'none', background: tab === 'config' ? 'var(--blanco)' : 'transparent', borderRadius: '8px', cursor: 'pointer', fontWeight: tab === 'config' ? 'bold' : 'normal', color: 'var(--cafe-madera)' }}>Configuración</button>
+            <button
+              onClick={() => setTab('ventas')}
+              style={{
+                textAlign: 'left',
+                padding: '1rem',
+                border: 'none',
+                background: tab === 'ventas' ? 'var(--blanco)' : 'transparent',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                fontWeight: tab === 'ventas' ? 'bold' : 'normal',
+                color: 'var(--cafe-madera)',
+              }}
+            >
+              Ventas & Pedidos
+            </button>
+            <button
+              onClick={() => setTab('productos')}
+              style={{
+                textAlign: 'left',
+                padding: '1rem',
+                border: 'none',
+                background: tab === 'productos' ? 'var(--blanco)' : 'transparent',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                fontWeight: tab === 'productos' ? 'bold' : 'normal',
+                color: 'var(--cafe-madera)',
+              }}
+            >
+              Productos
+            </button>
+            <button
+              onClick={() => setTab('resenas')}
+              style={{
+                textAlign: 'left',
+                padding: '1rem',
+                border: 'none',
+                background: tab === 'resenas' ? 'var(--blanco)' : 'transparent',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                fontWeight: tab === 'resenas' ? 'bold' : 'normal',
+                color: 'var(--cafe-madera)',
+              }}
+            >
+              Reseñas
+            </button>
+            <button
+              onClick={() => setTab('config')}
+              style={{
+                textAlign: 'left',
+                padding: '1rem',
+                border: 'none',
+                background: tab === 'config' ? 'var(--blanco)' : 'transparent',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                fontWeight: tab === 'config' ? 'bold' : 'normal',
+                color: 'var(--cafe-madera)',
+              }}
+            >
+              Configuración
+            </button>
           </nav>
-          <button onClick={handleLogout} style={{ marginTop: 'auto', textAlign: 'left', padding: '1rem', border: 'none', background: 'transparent', cursor: 'pointer', color: 'red', fontWeight: 'bold' }}>Cerrar Sesión</button>
+          <button
+            onClick={handleLogout}
+            style={{
+              marginTop: 'auto',
+              textAlign: 'left',
+              padding: '1rem',
+              border: 'none',
+              background: 'transparent',
+              cursor: 'pointer',
+              color: 'red',
+              fontWeight: 'bold',
+            }}
+          >
+            Cerrar Sesión
+          </button>
         </div>
       )}
 
       {/* Main Content */}
-      <div style={{ flex: 1, padding: isMobile ? '1.5rem 1rem' : '3rem', overflowX: 'hidden', minWidth: 0 }}>
+      <div
+        style={{
+          flex: 1,
+          padding: isMobile ? '1.5rem 1rem' : '3rem',
+          overflowX: 'hidden',
+          minWidth: 0,
+        }}
+      >
         {tab === 'ventas' && (
-          <AdminSales 
+          <AdminSales
             metricas={metricas}
             ordenes={ordenes}
             botStatus={botStatus}
@@ -262,7 +434,7 @@ const AdminDashboard = () => {
         )}
 
         {tab === 'productos' && (
-          <AdminProducts 
+          <AdminProducts
             productos={productos}
             formData={formData}
             setFormData={setFormData}
@@ -274,7 +446,7 @@ const AdminDashboard = () => {
         )}
 
         {tab === 'config' && (
-          <AdminConfig 
+          <AdminConfig
             heroImage={heroImage}
             setHeroImage={setHeroImage}
             aboutImage={aboutImage}
@@ -285,7 +457,7 @@ const AdminDashboard = () => {
         )}
 
         {tab === 'resenas' && (
-          <AdminReviews 
+          <AdminReviews
             reviews={reviews}
             updateReviewStatus={updateReviewStatus}
             deleteReview={deleteReview}

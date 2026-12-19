@@ -19,7 +19,7 @@ router.post('/', async (req, res) => {
   try {
     const nuevaReview = new ReviewModel({
       ...req.body,
-      estado: 'Pendiente' // Asegurar que siempre entre como pendiente
+      estado: 'Pendiente', // Asegurar que siempre entre como pendiente
     });
     await nuevaReview.save();
     res.json(nuevaReview);

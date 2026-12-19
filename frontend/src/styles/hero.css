@@ -31,7 +31,7 @@
   z-index: 1;
   background: linear-gradient(
     to right,
-    rgba(14, 24, 18, 0.90) 0%,
+    rgba(14, 24, 18, 0.9) 0%,
     rgba(14, 24, 18, 0.65) 38%,
     rgba(14, 24, 18, 0.14) 66%,
     rgba(14, 24, 18, 0.04) 100%
@@ -60,7 +60,7 @@
 }
 
 .hero-eyebrow::before {
-  content: "";
+  content: '';
   width: 18px;
   height: 1px;
   background-color: var(--dorado-laton);
@@ -91,7 +91,7 @@
 
 .hero-cta-primary {
   background-color: var(--beige-arena);
-  background-image: linear-gradient(180deg, #E7D6B6 0%, #CFAF7E 100%);
+  background-image: linear-gradient(180deg, #e7d6b6 0%, #cfaf7e 100%);
   color: var(--verde-bosque-oscuro);
   box-shadow:
     0 12px 26px -8px rgba(0, 0, 0, 0.42),

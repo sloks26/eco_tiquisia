@@ -19,10 +19,10 @@ router.get('/', authMiddleware, async (req, res) => {
 // POST público (clientes hacen pedidos)
 router.post('/', async (req, res) => {
   try {
-    const nuevaOrden = new OrderModel({ 
+    const nuevaOrden = new OrderModel({
       id: `ord_${Date.now()}`,
       estado: 'Pendiente de confirmación',
-      ...req.body 
+      ...req.body,
     });
     await nuevaOrden.save();
     res.json(nuevaOrden);
@@ -33,11 +33,16 @@ router.post('/', async (req, res) => {
 
 // POST Comprobante (público, parte del proceso de compra)
 router.post('/:id/comprobante', uploadComprobante.single('comprobante'), async (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'No se recibió comprobante o tipo no permitido' });
+  if (!req.file)
+    return res.status(400).json({ error: 'No se recibió comprobante o tipo no permitido' });
   try {
     const fileUrl = `/uploads/${req.file.filename}`;
-    const order = await OrderModel.findOneAndUpdate({ id: req.params.id }, { comprobanteUrl: fileUrl }, { new: true });
-    
+    const order = await OrderModel.findOneAndUpdate(
+      { id: req.params.id },
+      { comprobanteUrl: fileUrl },
+      { new: true }
+    );
+
     if (order) {
       notifyAdminNewOrder(order);
     }

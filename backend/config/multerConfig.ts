@@ -22,27 +22,45 @@ const heroStorage = multer.diskStorage({
   filename: (_, file, cb) => {
     const ext = path.extname(file.originalname);
     cb(null, `hero_${Date.now()}${ext}`);
-  }
+  },
 });
-export const upload = multer({ storage: heroStorage, fileFilter, limits: { fileSize: 5 * 1024 * 1024 } });
+export const upload = multer({
+  storage: heroStorage,
+  fileFilter,
+  limits: { fileSize: 5 * 1024 * 1024 },
+});
 
 const adminBgStorage = multer.diskStorage({
   destination: (_, __, cb) => cb(null, UPLOADS),
   filename: (_, file, cb) => {
     const ext = path.extname(file.originalname);
     cb(null, `admin_bg${ext}`);
-  }
+  },
 });
-export const uploadAdminBg = multer({ storage: adminBgStorage, fileFilter, limits: { fileSize: 5 * 1024 * 1024 } });
+export const uploadAdminBg = multer({
+  storage: adminBgStorage,
+  fileFilter,
+  limits: { fileSize: 5 * 1024 * 1024 },
+});
 
 const productoStorage = multer.diskStorage({
   destination: (_, __, cb) => cb(null, UPLOADS),
-  filename: (req, file, cb) => cb(null, `producto_${req.params.id}_${Date.now()}${path.extname(file.originalname)}`)
+  filename: (req, file, cb) =>
+    cb(null, `producto_${req.params.id}_${Date.now()}${path.extname(file.originalname)}`),
 });
-export const uploadProducto = multer({ storage: productoStorage, fileFilter, limits: { fileSize: 5 * 1024 * 1024 } });
+export const uploadProducto = multer({
+  storage: productoStorage,
+  fileFilter,
+  limits: { fileSize: 5 * 1024 * 1024 },
+});
 
 const comprobanteStorage = multer.diskStorage({
   destination: (_, __, cb) => cb(null, UPLOADS),
-  filename: (req, file, cb) => cb(null, `comprobante_${req.params.id}${path.extname(file.originalname)}`)
+  filename: (req, file, cb) =>
+    cb(null, `comprobante_${req.params.id}${path.extname(file.originalname)}`),
 });
-export const uploadComprobante = multer({ storage: comprobanteStorage, fileFilter, limits: { fileSize: 5 * 1024 * 1024 } });
+export const uploadComprobante = multer({
+  storage: comprobanteStorage,
+  fileFilter,
+  limits: { fileSize: 5 * 1024 * 1024 },
+});

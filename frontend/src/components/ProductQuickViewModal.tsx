@@ -42,7 +42,12 @@ const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({ product, 
     const dialog = dialogRef.current;
     if (!dialog) return false;
     const rect = dialog.getBoundingClientRect();
-    return e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
+    return (
+      e.clientX < rect.left ||
+      e.clientX > rect.right ||
+      e.clientY < rect.top ||
+      e.clientY > rect.bottom
+    );
   };
 
   if (!product) {
@@ -72,9 +77,31 @@ const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({ product, 
         pressedOutsideRef.current = false;
       }}
     >
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', maxHeight: '90dvh', overflowY: 'auto' }}>
-        <div style={{ backgroundColor: 'var(--estudio-fondo)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          <div style={{ aspectRatio: '3 / 4', borderRadius: '6px', overflow: 'hidden', backgroundColor: 'var(--blanco)' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))',
+          maxHeight: '90dvh',
+          overflowY: 'auto',
+        }}
+      >
+        <div
+          style={{
+            backgroundColor: 'var(--estudio-fondo)',
+            padding: '1.25rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.75rem',
+          }}
+        >
+          <div
+            style={{
+              aspectRatio: '3 / 4',
+              borderRadius: '6px',
+              overflow: 'hidden',
+              backgroundColor: 'var(--blanco)',
+            }}
+          >
             {activeImage && (
               <OptimizedPicture
                 src={activeImage}
@@ -85,7 +112,14 @@ const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({ product, 
             )}
           </div>
           {images.length > 1 && (
-            <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', padding: '0.2rem 0.15rem 0.35rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                gap: '0.5rem',
+                overflowX: 'auto',
+                padding: '0.2rem 0.15rem 0.35rem',
+              }}
+            >
               {images.map((img, idx) => (
                 <button
                   key={img}
@@ -98,10 +132,13 @@ const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({ product, 
                     padding: 0,
                     borderRadius: '8px',
                     overflow: 'hidden',
-                    border: activeImage === img ? '2.5px solid var(--verde-bosque)' : '2px solid transparent',
+                    border:
+                      activeImage === img
+                        ? '2.5px solid var(--verde-bosque)'
+                        : '2px solid transparent',
                     cursor: 'pointer',
                     flexShrink: 0,
-                    background: 'var(--blanco)'
+                    background: 'var(--blanco)',
                   }}
                 >
                   <OptimizedPicture
@@ -116,7 +153,15 @@ const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({ product, 
           )}
         </div>
 
-        <div style={{ padding: 'clamp(1.25rem, 3vw, 2rem)', display: 'flex', flexDirection: 'column', gap: '1rem', position: 'relative' }}>
+        <div
+          style={{
+            padding: 'clamp(1.25rem, 3vw, 2rem)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '1rem',
+            position: 'relative',
+          }}
+        >
           <button
             type="button"
             onClick={handleClose}
@@ -135,28 +180,52 @@ const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({ product, 
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center'
+              justifyContent: 'center',
             }}
           >
             <X size={18} aria-hidden="true" />
           </button>
 
           <div style={{ paddingInlineEnd: '2.5rem' }}>
-            <span style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--verde-oliva)' }}>
+            <span
+              style={{
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                color: 'var(--verde-oliva)',
+              }}
+            >
               {product.categoria}
             </span>
-            <h2 id="quickview-title" style={{ fontSize: '1.65rem', marginTop: '0.35rem', color: 'var(--verde-bosque)' }}>
+            <h2
+              id="quickview-title"
+              style={{ fontSize: '1.65rem', marginTop: '0.35rem', color: 'var(--verde-bosque)' }}
+            >
               {product.nombre}
             </h2>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <div
+            style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem', flexWrap: 'wrap' }}
+          >
             <span style={{ fontSize: '1.65rem', fontWeight: 700, color: 'var(--cafe-madera)' }}>
               {formatPrice(unitPrice)}
             </span>
             {product.precioPorMayor && (
-              <span style={{ fontSize: '0.82rem', backgroundColor: '#e6f4ea', color: 'var(--verde-bosque)', padding: '0.25rem 0.65rem', borderRadius: '999px', fontWeight: 600 }}>
-                {isWholesale ? '¡Precio por mayor aplicado!' : `6+ uds: ${formatPrice(product.precioPorMayor)} c/u`}
+              <span
+                style={{
+                  fontSize: '0.82rem',
+                  backgroundColor: '#e6f4ea',
+                  color: 'var(--verde-bosque)',
+                  padding: '0.25rem 0.65rem',
+                  borderRadius: '999px',
+                  fontWeight: 600,
+                }}
+              >
+                {isWholesale
+                  ? '¡Precio por mayor aplicado!'
+                  : `6+ uds: ${formatPrice(product.precioPorMayor)} c/u`}
               </span>
             )}
           </div>
@@ -167,41 +236,97 @@ const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({ product, 
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
             {product.tipoMadera && (
-              <span style={{ backgroundColor: 'var(--crema-natural)', padding: '0.35rem 0.75rem', borderRadius: '8px', fontSize: '0.85rem', color: 'var(--cafe-madera)' }}>
+              <span
+                style={{
+                  backgroundColor: 'var(--crema-natural)',
+                  padding: '0.35rem 0.75rem',
+                  borderRadius: '8px',
+                  fontSize: '0.85rem',
+                  color: 'var(--cafe-madera)',
+                }}
+              >
                 <strong>Madera:</strong> {product.tipoMadera}
               </span>
             )}
             {product.dimensiones && (
-              <span style={{ backgroundColor: 'var(--crema-natural)', padding: '0.35rem 0.75rem', borderRadius: '8px', fontSize: '0.85rem', color: 'var(--verde-bosque)' }}>
+              <span
+                style={{
+                  backgroundColor: 'var(--crema-natural)',
+                  padding: '0.35rem 0.75rem',
+                  borderRadius: '8px',
+                  fontSize: '0.85rem',
+                  color: 'var(--verde-bosque)',
+                }}
+              >
                 <strong>Medidas:</strong> {product.dimensiones}
               </span>
             )}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.25rem' }}>
-            <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--verde-bosque)' }}>Cantidad:</span>
-            <div style={{ display: 'inline-flex', alignItems: 'center', border: '1px solid var(--borde-suave)', borderRadius: '999px', backgroundColor: 'var(--crema-clara)' }}>
+            <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--verde-bosque)' }}>
+              Cantidad:
+            </span>
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                border: '1px solid var(--borde-suave)',
+                borderRadius: '999px',
+                backgroundColor: 'var(--crema-clara)',
+              }}
+            >
               <button
                 type="button"
                 aria-label="Reducir cantidad"
                 onClick={() => setCantidad((c) => Math.max(1, c - 1))}
-                style={{ width: '40px', height: '40px', border: 'none', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--verde-bosque)' }}
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  border: 'none',
+                  background: 'none',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--verde-bosque)',
+                }}
               >
                 <Minus size={15} />
               </button>
-              <span style={{ minWidth: '32px', textAlign: 'center', fontWeight: 700 }}>{cantidad}</span>
+              <span style={{ minWidth: '32px', textAlign: 'center', fontWeight: 700 }}>
+                {cantidad}
+              </span>
               <button
                 type="button"
                 aria-label="Aumentar cantidad"
                 onClick={() => setCantidad((c) => c + 1)}
-                style={{ width: '40px', height: '40px', border: 'none', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--verde-bosque)' }}
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  border: 'none',
+                  background: 'none',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--verde-bosque)',
+                }}
               >
                 <Plus size={15} />
               </button>
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginTop: 'auto', paddingTop: '0.5rem' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.65rem',
+              marginTop: 'auto',
+              paddingTop: '0.5rem',
+            }}
+          >
             <button
               type="button"
               className="btn-primary"
@@ -216,7 +341,9 @@ const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({ product, 
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
               <a
-                href={getWhatsAppUrl(`Hola Eco Tiquisia, me interesa el producto: ${product.nombre}. ¿Me brindan información o cotización?`)}
+                href={getWhatsAppUrl(
+                  `Hola Eco Tiquisia, me interesa el producto: ${product.nombre}. ¿Me brindan información o cotización?`
+                )}
                 target="_blank"
                 rel="noreferrer"
                 className="btn-secondary"

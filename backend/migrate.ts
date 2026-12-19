@@ -20,7 +20,7 @@ async function migrate() {
   const adminEmail = Object.keys(cfg.passwords)[0] || 'admin@ecotiquisia.com';
   const adminPass = cfg.passwords[adminEmail] || '2026';
   const passwordHash = await bcrypt.hash(adminPass, 10);
-  
+
   await AdminUserModel.deleteMany({});
   await AdminUserModel.create({ email: adminEmail, passwordHash });
   console.log('Admin user migrated');
@@ -32,7 +32,7 @@ async function migrate() {
     hero_file: cfg.hero_file || undefined,
     nosotros_file: cfg.nosotros_file || undefined,
     textos: cfg.textos,
-    horarios: cfg.horarios
+    horarios: cfg.horarios,
   });
   console.log('SiteConfig migrated');
 

@@ -17,11 +17,7 @@ const BESPOKE_FINISHES = [
   'Madera veteada barnizada',
 ];
 
-const BESPOKE_ENGRAVINGS = [
-  'Sin grabado',
-  'Grabado láser con logotipo',
-  'Iniciales o dedicatoria',
-];
+const BESPOKE_ENGRAVINGS = ['Sin grabado', 'Grabado láser con logotipo', 'Iniciales o dedicatoria'];
 
 const BESPOKE_QUANTITIES = [
   '1 pieza (regalo especial)',
@@ -32,7 +28,10 @@ const BESPOKE_QUANTITIES = [
 const BESPOKE_GALLERY = [
   { src: '/uploads/estuche_teca_broche_1.jpg', alt: 'Estuche personalizado J&M en madera veteada' },
   { src: '/uploads/caja_te_9_divisiones_cerrada.png', alt: 'Caja de té grabada para marca' },
-  { src: '/uploads/caja_exhibidora_pino_grabada.png', alt: 'Caja exhibidora comercial grabada a láser' },
+  {
+    src: '/uploads/caja_exhibidora_pino_grabada.png',
+    alt: 'Caja exhibidora comercial grabada a láser',
+  },
 ];
 
 const CRAFT_STEPS = [
@@ -49,7 +48,9 @@ export const BespokeWorkshopSection: React.FC = () => {
   const [bespokeMeasure, setBespokeMeasure] = useState('');
 
   const bespokeWhatsAppUrl = useMemo(() => {
-    const measuresNote = bespokeMeasure.trim() ? `\n- Medidas estimadas: ${bespokeMeasure.trim()}` : '';
+    const measuresNote = bespokeMeasure.trim()
+      ? `\n- Medidas estimadas: ${bespokeMeasure.trim()}`
+      : '';
     return getWhatsAppUrl(
       `Hola Eco Tiquisia, me gustaría cotizar una pieza a medida:\n` +
         `- Estilo: ${bespokeStyle}\n` +
@@ -64,11 +65,24 @@ export const BespokeWorkshopSection: React.FC = () => {
       <div className="container bespoke-grid">
         <div>
           <span className="atelier-eyebrow">Pedidos a Medida · Detalle y Corporativos</span>
-          <h2 style={{ color: 'var(--crema-natural)', fontSize: 'clamp(1.9rem, 1.3rem + 1.6vw, 2.7rem)', marginBottom: '0.85rem' }}>
+          <h2
+            style={{
+              color: 'var(--crema-natural)',
+              fontSize: 'clamp(1.9rem, 1.3rem + 1.6vw, 2.7rem)',
+              marginBottom: '0.85rem',
+            }}
+          >
             Diseña tu Caja Personalizada
           </h2>
-          <p style={{ color: 'rgba(244, 241, 234, 0.85)', marginBottom: '1.75rem', maxWidth: '52ch' }}>
-            Configura el estilo, acabado y grabado láser para bodas, regalos ejecutivos o empaque de tu marca, y envíanos tu solicitud en un clic.
+          <p
+            style={{
+              color: 'rgba(244, 241, 234, 0.85)',
+              marginBottom: '1.75rem',
+              maxWidth: '52ch',
+            }}
+          >
+            Configura el estilo, acabado y grabado láser para bodas, regalos ejecutivos o empaque de
+            tu marca, y envíanos tu solicitud en un clic.
           </p>
 
           <div
@@ -76,12 +90,40 @@ export const BespokeWorkshopSection: React.FC = () => {
             style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}
           >
             {[
-              { label: '1. Estilo de caja', aria: 'Estilo de caja', options: BESPOKE_STYLES, value: bespokeStyle, setter: setBespokeStyle },
-              { label: '2. Acabado en madera', aria: 'Acabado en madera', options: BESPOKE_FINISHES, value: bespokeFinish, setter: setBespokeFinish },
-              { label: '3. Grabado láser', aria: 'Personalización con grabado', options: BESPOKE_ENGRAVINGS, value: bespokeEngraving, setter: setBespokeEngraving },
+              {
+                label: '1. Estilo de caja',
+                aria: 'Estilo de caja',
+                options: BESPOKE_STYLES,
+                value: bespokeStyle,
+                setter: setBespokeStyle,
+              },
+              {
+                label: '2. Acabado en madera',
+                aria: 'Acabado en madera',
+                options: BESPOKE_FINISHES,
+                value: bespokeFinish,
+                setter: setBespokeFinish,
+              },
+              {
+                label: '3. Grabado láser',
+                aria: 'Personalización con grabado',
+                options: BESPOKE_ENGRAVINGS,
+                value: bespokeEngraving,
+                setter: setBespokeEngraving,
+              },
             ].map((group) => (
               <div key={group.label}>
-                <span style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--beige-arena)', marginBottom: '0.55rem' }}>
+                <span
+                  style={{
+                    display: 'block',
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.1em',
+                    textTransform: 'uppercase',
+                    color: 'var(--beige-arena)',
+                    marginBottom: '0.55rem',
+                  }}
+                >
                   {group.label}
                 </span>
                 <div className="bespoke-option-grid" role="group" aria-label={group.aria}>
@@ -100,9 +142,25 @@ export const BespokeWorkshopSection: React.FC = () => {
               </div>
             ))}
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                gap: '1rem',
+              }}
+            >
               <div>
-                <span style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--beige-arena)', marginBottom: '0.55rem' }}>
+                <span
+                  style={{
+                    display: 'block',
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.1em',
+                    textTransform: 'uppercase',
+                    color: 'var(--beige-arena)',
+                    marginBottom: '0.55rem',
+                  }}
+                >
                   4. Cantidad
                 </span>
                 <div className="bespoke-option-grid" role="group" aria-label="Volumen del pedido">
@@ -121,7 +179,18 @@ export const BespokeWorkshopSection: React.FC = () => {
               </div>
 
               <div>
-                <label htmlFor="bespoke-measures" style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--beige-arena)', marginBottom: '0.55rem' }}>
+                <label
+                  htmlFor="bespoke-measures"
+                  style={{
+                    display: 'block',
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.1em',
+                    textTransform: 'uppercase',
+                    color: 'var(--beige-arena)',
+                    marginBottom: '0.55rem',
+                  }}
+                >
                   Medidas aproximadas (opcional)
                 </label>
                 <input
@@ -148,7 +217,12 @@ export const BespokeWorkshopSection: React.FC = () => {
                 target="_blank"
                 rel="noreferrer"
                 className="btn-primary"
-                style={{ width: '100%', backgroundColor: 'var(--beige-arena)', color: 'var(--verde-bosque-oscuro)', borderColor: 'var(--beige-arena)' }}
+                style={{
+                  width: '100%',
+                  backgroundColor: 'var(--beige-arena)',
+                  color: 'var(--verde-bosque-oscuro)',
+                  borderColor: 'var(--beige-arena)',
+                }}
               >
                 <MessageCircle size={18} aria-hidden="true" />
                 <span>Enviar Especificación por WhatsApp</span>
@@ -160,17 +234,34 @@ export const BespokeWorkshopSection: React.FC = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           <div>
             <span className="atelier-eyebrow">Encargos Realizados</span>
-            <h3 style={{ color: 'var(--crema-natural)', fontSize: '1.65rem', marginBottom: '0.5rem' }}>
+            <h3
+              style={{ color: 'var(--crema-natural)', fontSize: '1.65rem', marginBottom: '0.5rem' }}
+            >
               Piezas Grabadas para Marcas y Eventos
             </h3>
             <p style={{ color: 'rgba(244, 241, 234, 0.8)', fontSize: '0.92rem' }}>
-              Desde estuches con monogramas de boda hasta exhibidores comerciales y cajas de té personalizadas.
+              Desde estuches con monogramas de boda hasta exhibidores comerciales y cajas de té
+              personalizadas.
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.75rem' }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+              gap: '0.75rem',
+            }}
+          >
             {BESPOKE_GALLERY.map((item) => (
-              <div key={item.src} style={{ borderRadius: '6px', overflow: 'hidden', aspectRatio: '3 / 4', border: '1px solid rgba(220, 201, 166, 0.25)' }}>
+              <div
+                key={item.src}
+                style={{
+                  borderRadius: '6px',
+                  overflow: 'hidden',
+                  aspectRatio: '3 / 4',
+                  border: '1px solid rgba(220, 201, 166, 0.25)',
+                }}
+              >
                 <OptimizedPicture
                   src={item.src}
                   alt={item.alt}
@@ -183,11 +274,29 @@ export const BespokeWorkshopSection: React.FC = () => {
             ))}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.9rem', borderTop: '1px solid rgba(220, 201, 166, 0.2)', paddingTop: '1.25rem' }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+              gap: '0.9rem',
+              borderTop: '1px solid rgba(220, 201, 166, 0.2)',
+              paddingTop: '1.25rem',
+            }}
+          >
             {CRAFT_STEPS.map((s) => (
               <div key={s.step}>
-                <span style={{ color: 'var(--dorado-laton)', fontWeight: 700, fontSize: '0.8rem' }}>{s.step}</span>
-                <p style={{ fontSize: '0.82rem', color: 'rgba(244, 241, 234, 0.8)', marginTop: '0.25rem' }}>{s.desc}</p>
+                <span style={{ color: 'var(--dorado-laton)', fontWeight: 700, fontSize: '0.8rem' }}>
+                  {s.step}
+                </span>
+                <p
+                  style={{
+                    fontSize: '0.82rem',
+                    color: 'rgba(244, 241, 234, 0.8)',
+                    marginTop: '0.25rem',
+                  }}
+                >
+                  {s.desc}
+                </p>
               </div>
             ))}
           </div>

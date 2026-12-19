@@ -8,7 +8,9 @@ import { Product, fetchCachedJson, getCachedJson, sortProductsForShowcase } from
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
 
 const Catalog = () => {
-  const [productos, setProductos] = useState<Product[]>(() => getCachedJson<Product[]>('/api/productos') || []);
+  const [productos, setProductos] = useState<Product[]>(
+    () => getCachedJson<Product[]>('/api/productos') || []
+  );
   const [categoriasApi, setCategoriasApi] = useState<string[]>(() => {
     const cached = getCachedJson<any[]>('/api/categorias');
     return Array.isArray(cached) ? cached.map((c: any) => c.nombre) : [];
@@ -30,14 +32,16 @@ const Catalog = () => {
     let active = true;
     Promise.all([
       fetchCachedJson<Product[]>('/api/productos', []),
-      fetchCachedJson<any[]>('/api/categorias', [])
+      fetchCachedJson<any[]>('/api/categorias', []),
     ]).then(([prodData, catData]) => {
       if (!active) return;
       setProductos(Array.isArray(prodData) ? prodData : []);
       setCategoriasApi(Array.isArray(catData) ? catData.map((c: any) => c.nombre) : []);
       setLoading(false);
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -96,17 +100,42 @@ const Catalog = () => {
   return (
     <div>
       {/* Editorial Category Header */}
-      <section style={{ background: 'linear-gradient(135deg, #F4EFE4 0%, #FAF8F4 100%)', borderBottom: '1px solid var(--borde-suave)', paddingBlock: 'clamp(2rem, 4vw, 3rem)' }}>
+      <section
+        style={{
+          background: 'linear-gradient(135deg, #F4EFE4 0%, #FAF8F4 100%)',
+          borderBottom: '1px solid var(--borde-suave)',
+          paddingBlock: 'clamp(2rem, 4vw, 3rem)',
+        }}
+      >
         <div className="container">
-          <p style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--verde-oliva)', marginBottom: '0.4rem' }}>
+          <p
+            style={{
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.1em',
+              color: 'var(--verde-oliva)',
+              marginBottom: '0.4rem',
+            }}
+          >
             Eco Tiquisia · Catálogo Artesanal
           </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: '1rem' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              alignItems: 'baseline',
+              gap: '1rem',
+            }}
+          >
             <h1 style={{ fontSize: 'clamp(2rem, 4vw, 3rem)', margin: 0 }}>
               {selectedCategory || 'Todos los Productos'}
             </h1>
             <span style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--cafe-madera)' }}>
-              {loading ? 'Cargando...' : `${productosFiltrados.length} ${productosFiltrados.length === 1 ? 'pieza disponible' : 'piezas disponibles'}`}
+              {loading
+                ? 'Cargando...'
+                : `${productosFiltrados.length} ${productosFiltrados.length === 1 ? 'pieza disponible' : 'piezas disponibles'}`}
             </span>
           </div>
         </div>
@@ -114,7 +143,14 @@ const Catalog = () => {
 
       <div className="container" style={{ paddingBlock: '2rem 3rem' }}>
         {/* Filter Toolbar */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem', marginBottom: '2.25rem' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '1.35rem',
+            marginBottom: '2.25rem',
+          }}
+        >
           <div className="editorial-tabs" role="group" aria-label="Filtrar catálogo por categoría">
             <button
               type="button"
@@ -134,15 +170,45 @@ const Catalog = () => {
                 onClick={() => handleSelectCategory(cat)}
               >
                 <span>{cat}</span>
-                <span style={{ opacity: 0.65, fontSize: '0.8rem' }}>({categoryCounts[cat] || 0})</span>
+                <span style={{ opacity: 0.65, fontSize: '0.8rem' }}>
+                  ({categoryCounts[cat] || 0})
+                </span>
               </button>
             ))}
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '1rem',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
             <div style={{ position: 'relative', flex: '1 1 280px', maxWidth: '420px' }}>
-              <Search size={17} aria-hidden="true" style={{ position: 'absolute', insetBlockStart: '50%', insetInlineStart: '0.95rem', transform: 'translateY(-50%)', color: 'var(--verde-oliva)', pointerEvents: 'none' }} />
-              <label htmlFor="catalog-search" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}>
+              <Search
+                size={17}
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  insetBlockStart: '50%',
+                  insetInlineStart: '0.95rem',
+                  transform: 'translateY(-50%)',
+                  color: 'var(--verde-oliva)',
+                  pointerEvents: 'none',
+                }}
+              />
+              <label
+                htmlFor="catalog-search"
+                style={{
+                  position: 'absolute',
+                  width: 1,
+                  height: 1,
+                  overflow: 'hidden',
+                  clipPath: 'inset(50%)',
+                }}
+              >
                 Buscar en el catálogo
               </label>
               <input
@@ -157,14 +223,21 @@ const Catalog = () => {
                   padding: '0.68rem 1rem 0.68rem 2.6rem',
                   borderRadius: '4px',
                   border: '1px solid var(--borde-suave)',
-                  backgroundColor: 'var(--blanco)'
+                  backgroundColor: 'var(--blanco)',
                 }}
               />
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-              <SlidersHorizontal size={16} aria-hidden="true" style={{ color: 'var(--dorado-laton)' }} />
-              <label htmlFor="catalog-sort" style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--verde-bosque)' }}>
+              <SlidersHorizontal
+                size={16}
+                aria-hidden="true"
+                style={{ color: 'var(--dorado-laton)' }}
+              />
+              <label
+                htmlFor="catalog-sort"
+                style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--verde-bosque)' }}
+              >
                 Ordenar:
               </label>
               <select
@@ -177,7 +250,7 @@ const Catalog = () => {
                   border: '1px solid var(--borde-suave)',
                   backgroundColor: 'var(--blanco)',
                   color: 'var(--negro-carbon)',
-                  cursor: 'pointer'
+                  cursor: 'pointer',
                 }}
               >
                 <option value="featured">Destacados</option>
@@ -193,7 +266,15 @@ const Catalog = () => {
         {loading ? (
           <div className="products-grid">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} style={{ backgroundColor: 'var(--blanco)', borderRadius: '6px', padding: '0.75rem', border: '1px solid var(--borde-suave)' }}>
+              <div
+                key={i}
+                style={{
+                  backgroundColor: 'var(--blanco)',
+                  borderRadius: '6px',
+                  padding: '0.75rem',
+                  border: '1px solid var(--borde-suave)',
+                }}
+              >
                 <div className="skeleton-img" style={{ marginBottom: '0.9rem' }} />
                 <div className="skeleton-text" style={{ width: '45%' }} />
                 <div className="skeleton-text" style={{ width: '85%', height: '1.3rem' }} />
@@ -202,8 +283,18 @@ const Catalog = () => {
             ))}
           </div>
         ) : productosFiltrados.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '4rem 1.5rem', backgroundColor: 'var(--blanco)', borderRadius: '6px', border: '1px solid var(--borde-suave)' }}>
-            <h2 style={{ fontSize: '1.5rem', marginBottom: '0.6rem' }}>Sin resultados para tu búsqueda</h2>
+          <div
+            style={{
+              textAlign: 'center',
+              padding: '4rem 1.5rem',
+              backgroundColor: 'var(--blanco)',
+              borderRadius: '6px',
+              border: '1px solid var(--borde-suave)',
+            }}
+          >
+            <h2 style={{ fontSize: '1.5rem', marginBottom: '0.6rem' }}>
+              Sin resultados para tu búsqueda
+            </h2>
             <p style={{ color: '#4B5048', marginBottom: '1.5rem' }}>
               Prueba con otro término o revisa todas las categorías disponibles.
             </p>
@@ -232,10 +323,7 @@ const Catalog = () => {
         )}
       </div>
 
-      <ProductQuickViewModal
-        product={quickViewProduct}
-        onClose={() => setQuickViewProduct(null)}
-      />
+      <ProductQuickViewModal product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
     </div>
   );
 };

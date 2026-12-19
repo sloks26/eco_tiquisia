@@ -26,16 +26,24 @@ const CURATED_IDS = [
 
 const CATEGORY_SUBTITLES: Record<string, string> = {
   'Cajas Decorativas': 'Cofres, tapas corredizas y organizadores',
-  'Cocina': 'Té, vino, bandejas y portacervezas',
+  Cocina: 'Té, vino, bandejas y portacervezas',
   'Cajas para Verduras': 'Huacales ventilados en pino natural',
-  'Muebles': 'Piezas funcionales en madera sólida',
+  Muebles: 'Piezas funcionales en madera sólida',
 };
 
 const Home = () => {
-  const [config, setConfig] = useState<any>(() => getCachedJson<any>('/api/config') || { textos: {} });
-  const [productos, setProductos] = useState<Product[]>(() => getCachedJson<Product[]>('/api/productos') || []);
-  const [categorias, setCategorias] = useState<any[]>(() => getCachedJson<any[]>('/api/categorias') || []);
-  const [reviews, setReviews] = useState<any[]>(() => getCachedJson<any[]>('/api/reviews/aprobadas') || []);
+  const [config, setConfig] = useState<any>(
+    () => getCachedJson<any>('/api/config') || { textos: {} }
+  );
+  const [productos, setProductos] = useState<Product[]>(
+    () => getCachedJson<Product[]>('/api/productos') || []
+  );
+  const [categorias, setCategorias] = useState<any[]>(
+    () => getCachedJson<any[]>('/api/categorias') || []
+  );
+  const [reviews, setReviews] = useState<any[]>(
+    () => getCachedJson<any[]>('/api/reviews/aprobadas') || []
+  );
   const [selectedCategory, setSelectedCategory] = useState<string>('Todas');
   const [searchQuery, setSearchQuery] = useState('');
   const [showAllInHome, setShowAllInHome] = useState(false);
@@ -158,7 +166,11 @@ const Home = () => {
         onQuickView={setQuickViewProduct}
       />
 
-      <Suspense fallback={<section id="a-medida" className="bespoke-section" style={{ minHeight: '420px' }} />}>
+      <Suspense
+        fallback={
+          <section id="a-medida" className="bespoke-section" style={{ minHeight: '420px' }} />
+        }
+      >
         <BespokeWorkshopSection />
       </Suspense>
 
@@ -166,10 +178,7 @@ const Home = () => {
         <AboutAndReviewsSection config={config} reviews={reviews} />
       </Suspense>
 
-      <ProductQuickViewModal
-        product={quickViewProduct}
-        onClose={() => setQuickViewProduct(null)}
-      />
+      <ProductQuickViewModal product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
     </div>
   );
 };

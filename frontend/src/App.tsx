@@ -19,7 +19,7 @@ const Wordmark = ({ inverted = false }: { inverted?: boolean }) =>
         padding: '0.6rem 1rem',
         borderRadius: '6px',
         border: '1px solid rgba(220, 201, 166, 0.35)',
-        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.14)'
+        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.14)',
       }}
     >
       <img
@@ -40,7 +40,7 @@ const Wordmark = ({ inverted = false }: { inverted?: boolean }) =>
         height: '42px',
         width: 'auto',
         display: 'block',
-        objectFit: 'contain'
+        objectFit: 'contain',
       }}
     />
   );
@@ -89,7 +89,12 @@ const Header = ({ categorias }: { categorias: string[] }) => {
     const dialog = drawerRef.current;
     if (!dialog) return false;
     const rect = dialog.getBoundingClientRect();
-    return e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
+    return (
+      e.clientX < rect.left ||
+      e.clientX > rect.right ||
+      e.clientY < rect.top ||
+      e.clientY > rect.bottom
+    );
   };
 
   return (
@@ -119,7 +124,7 @@ const Header = ({ categorias }: { categorias: string[] }) => {
                 width: '44px',
                 height: '44px',
                 alignItems: 'center',
-                justifyContent: 'center'
+                justifyContent: 'center',
               }}
             >
               <Menu size={20} aria-hidden="true" />
@@ -173,7 +178,7 @@ const Header = ({ categorias }: { categorias: string[] }) => {
                 color: 'var(--verde-bosque)',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center'
+                justifyContent: 'center',
               }}
             >
               <Search size={18} aria-hidden="true" />
@@ -193,7 +198,7 @@ const Header = ({ categorias }: { categorias: string[] }) => {
                 fontWeight: 600,
                 fontSize: '0.88rem',
                 minBlockSize: '42px',
-                position: 'relative'
+                position: 'relative',
               }}
             >
               <ShoppingBag size={17} aria-hidden="true" />
@@ -210,7 +215,7 @@ const Header = ({ categorias }: { categorias: string[] }) => {
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: '0.75rem',
-                  fontWeight: 700
+                  fontWeight: 700,
                 }}
               >
                 {cartCount}
@@ -239,13 +244,15 @@ const Header = ({ categorias }: { categorias: string[] }) => {
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-          <div style={{
-            padding: '1.1rem 1.25rem',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            borderBottom: '1px solid var(--borde-suave)'
-          }}>
+          <div
+            style={{
+              padding: '1.1rem 1.25rem',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              borderBottom: '1px solid var(--borde-suave)',
+            }}
+          >
             <Wordmark />
             <button
               type="button"
@@ -262,36 +269,114 @@ const Header = ({ categorias }: { categorias: string[] }) => {
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center'
+                justifyContent: 'center',
               }}
             >
               <X size={20} aria-hidden="true" />
             </button>
           </div>
 
-          <nav aria-label="Menú móvil" style={{ padding: '1.5rem 1.25rem', flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <nav
+            aria-label="Menú móvil"
+            style={{
+              padding: '1.5rem 1.25rem',
+              flex: 1,
+              overflowY: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1.25rem',
+            }}
+          >
             <div>
-              <p style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--verde-oliva)', marginBottom: '0.75rem' }}>
+              <p
+                style={{
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.08em',
+                  color: 'var(--verde-oliva)',
+                  marginBottom: '0.75rem',
+                }}
+              >
                 Tienda
               </p>
-              <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <ul
+                style={{
+                  listStyle: 'none',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.5rem',
+                }}
+              >
                 <li>
-                  <Link to="/" onClick={closeMenu} style={{ display: 'block', padding: '0.6rem 0.75rem', borderRadius: '10px', fontWeight: 600, color: 'var(--verde-bosque)', backgroundColor: location.pathname === '/' && location.hash !== '#a-medida' ? 'rgba(30,61,43,0.08)' : 'transparent' }}>
+                  <Link
+                    to="/"
+                    onClick={closeMenu}
+                    style={{
+                      display: 'block',
+                      padding: '0.6rem 0.75rem',
+                      borderRadius: '10px',
+                      fontWeight: 600,
+                      color: 'var(--verde-bosque)',
+                      backgroundColor:
+                        location.pathname === '/' && location.hash !== '#a-medida'
+                          ? 'rgba(30,61,43,0.08)'
+                          : 'transparent',
+                    }}
+                  >
                     Inicio
                   </Link>
                 </li>
                 <li>
-                  <Link to="/catalogo" onClick={closeMenu} style={{ display: 'block', padding: '0.6rem 0.75rem', borderRadius: '10px', fontWeight: 600, color: 'var(--verde-bosque)', backgroundColor: location.pathname === '/catalogo' && !activeCategory ? 'rgba(30,61,43,0.08)' : 'transparent' }}>
+                  <Link
+                    to="/catalogo"
+                    onClick={closeMenu}
+                    style={{
+                      display: 'block',
+                      padding: '0.6rem 0.75rem',
+                      borderRadius: '10px',
+                      fontWeight: 600,
+                      color: 'var(--verde-bosque)',
+                      backgroundColor:
+                        location.pathname === '/catalogo' && !activeCategory
+                          ? 'rgba(30,61,43,0.08)'
+                          : 'transparent',
+                    }}
+                  >
                     Todo el Catálogo
                   </Link>
                 </li>
                 <li>
-                  <Link to="/#a-medida" onClick={closeMenu} style={{ display: 'block', padding: '0.6rem 0.75rem', borderRadius: '10px', fontWeight: 600, color: 'var(--verde-bosque)', backgroundColor: location.hash === '#a-medida' ? 'rgba(30,61,43,0.08)' : 'transparent' }}>
+                  <Link
+                    to="/#a-medida"
+                    onClick={closeMenu}
+                    style={{
+                      display: 'block',
+                      padding: '0.6rem 0.75rem',
+                      borderRadius: '10px',
+                      fontWeight: 600,
+                      color: 'var(--verde-bosque)',
+                      backgroundColor:
+                        location.hash === '#a-medida' ? 'rgba(30,61,43,0.08)' : 'transparent',
+                    }}
+                  >
                     Pedidos a Medida
                   </Link>
                 </li>
                 <li>
-                  <Link to="/checkout" onClick={closeMenu} style={{ display: 'block', padding: '0.6rem 0.75rem', borderRadius: '10px', fontWeight: 600, color: 'var(--verde-bosque)', backgroundColor: location.pathname === '/checkout' ? 'rgba(30,61,43,0.08)' : 'transparent' }}>
+                  <Link
+                    to="/checkout"
+                    onClick={closeMenu}
+                    style={{
+                      display: 'block',
+                      padding: '0.6rem 0.75rem',
+                      borderRadius: '10px',
+                      fontWeight: 600,
+                      color: 'var(--verde-bosque)',
+                      backgroundColor:
+                        location.pathname === '/checkout' ? 'rgba(30,61,43,0.08)' : 'transparent',
+                    }}
+                  >
                     Mi Carrito ({cartCount})
                   </Link>
                 </li>
@@ -299,10 +384,26 @@ const Header = ({ categorias }: { categorias: string[] }) => {
             </div>
 
             <div>
-              <p style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--verde-oliva)', marginBottom: '0.75rem' }}>
+              <p
+                style={{
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.08em',
+                  color: 'var(--verde-oliva)',
+                  marginBottom: '0.75rem',
+                }}
+              >
                 Categorías
               </p>
-              <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+              <ul
+                style={{
+                  listStyle: 'none',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.45rem',
+                }}
+              >
                 {categorias.map((cat) => (
                   <li key={cat}>
                     <Link
@@ -314,7 +415,8 @@ const Header = ({ categorias }: { categorias: string[] }) => {
                         borderRadius: '10px',
                         fontWeight: activeCategory === cat ? 700 : 500,
                         color: 'var(--cafe-madera)',
-                        backgroundColor: activeCategory === cat ? 'rgba(30,61,43,0.08)' : 'transparent'
+                        backgroundColor:
+                          activeCategory === cat ? 'rgba(30,61,43,0.08)' : 'transparent',
                       }}
                     >
                       {cat}
@@ -324,9 +426,17 @@ const Header = ({ categorias }: { categorias: string[] }) => {
               </ul>
             </div>
 
-            <div style={{ marginTop: 'auto', paddingTop: '1rem', borderTop: '1px solid var(--borde-suave)' }}>
+            <div
+              style={{
+                marginTop: 'auto',
+                paddingTop: '1rem',
+                borderTop: '1px solid var(--borde-suave)',
+              }}
+            >
               <a
-                href={getWhatsAppUrl('Hola, me gustaría consultar sobre los productos de Eco Tiquisia.')}
+                href={getWhatsAppUrl(
+                  'Hola, me gustaría consultar sobre los productos de Eco Tiquisia.'
+                )}
                 target="_blank"
                 rel="noreferrer"
                 className="btn-primary"
@@ -366,7 +476,7 @@ const Footer = ({ categorias }: { categorias: string[] }) => {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ usuario: email, password })
+        body: JSON.stringify({ usuario: email, password }),
       });
       const data = await res.json();
       if (data.success) {
@@ -382,33 +492,99 @@ const Footer = ({ categorias }: { categorias: string[] }) => {
 
   return (
     <>
-      <footer style={{ backgroundColor: 'var(--verde-bosque)', color: 'var(--crema-natural)', padding: '4rem 0 2.5rem', marginTop: '4rem' }}>
+      <footer
+        style={{
+          backgroundColor: 'var(--verde-bosque)',
+          color: 'var(--crema-natural)',
+          padding: '4rem 0 2.5rem',
+          marginTop: '4rem',
+        }}
+      >
         <div className="container">
           <div className="footer-grid" style={{ marginBottom: '3rem', alignItems: 'start' }}>
             <div>
               <div style={{ marginBottom: '1rem' }}>
                 <Wordmark inverted />
               </div>
-              <p style={{ color: 'var(--beige-arena)', fontSize: '0.95rem', maxWidth: '30ch', lineHeight: 1.65 }}>
-                Piezas artesanales costarricenses en madera seleccionada. Envíos a todo el país y pedidos personalizados.
+              <p
+                style={{
+                  color: 'var(--beige-arena)',
+                  fontSize: '0.95rem',
+                  maxWidth: '30ch',
+                  lineHeight: 1.65,
+                }}
+              >
+                Piezas artesanales costarricenses en madera seleccionada. Envíos a todo el país y
+                pedidos personalizados.
               </p>
             </div>
 
             <div>
-              <h4 style={{ color: 'var(--beige-arena)', marginBottom: '1rem', fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: '0.95rem' }}>Explorar</h4>
-              <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.9rem' }}>
-                <li><Link to="/" style={{ color: 'var(--crema-natural)' }}>Inicio</Link></li>
-                <li><Link to="/catalogo" style={{ color: 'var(--crema-natural)' }}>Catálogo Completo</Link></li>
-                <li><Link to="/checkout" style={{ color: 'var(--crema-natural)' }}>Mi Carrito</Link></li>
+              <h4
+                style={{
+                  color: 'var(--beige-arena)',
+                  marginBottom: '1rem',
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 600,
+                  fontSize: '0.95rem',
+                }}
+              >
+                Explorar
+              </h4>
+              <ul
+                style={{
+                  listStyle: 'none',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.55rem',
+                  fontSize: '0.9rem',
+                }}
+              >
+                <li>
+                  <Link to="/" style={{ color: 'var(--crema-natural)' }}>
+                    Inicio
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/catalogo" style={{ color: 'var(--crema-natural)' }}>
+                    Catálogo Completo
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/checkout" style={{ color: 'var(--crema-natural)' }}>
+                    Mi Carrito
+                  </Link>
+                </li>
               </ul>
             </div>
 
             <div>
-              <h4 style={{ color: 'var(--beige-arena)', marginBottom: '1rem', fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: '0.95rem' }}>Categorías</h4>
-              <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.9rem' }}>
+              <h4
+                style={{
+                  color: 'var(--beige-arena)',
+                  marginBottom: '1rem',
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 600,
+                  fontSize: '0.95rem',
+                }}
+              >
+                Categorías
+              </h4>
+              <ul
+                style={{
+                  listStyle: 'none',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.55rem',
+                  fontSize: '0.9rem',
+                }}
+              >
                 {categorias.map((cat) => (
                   <li key={cat}>
-                    <Link to={`/catalogo?categoria=${encodeURIComponent(cat)}`} style={{ color: 'var(--crema-natural)' }}>
+                    <Link
+                      to={`/catalogo?categoria=${encodeURIComponent(cat)}`}
+                      style={{ color: 'var(--crema-natural)' }}
+                    >
                       {cat}
                     </Link>
                   </li>
@@ -417,63 +593,240 @@ const Footer = ({ categorias }: { categorias: string[] }) => {
             </div>
 
             <div>
-              <h4 style={{ color: 'var(--beige-arena)', marginBottom: '1rem', fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: '0.95rem' }}>Contáctanos</h4>
-              <p style={{ fontSize: '0.88rem', color: 'var(--verde-salvia)', marginBottom: '1rem' }}>
-                San José, Costa Rica<br />
+              <h4
+                style={{
+                  color: 'var(--beige-arena)',
+                  marginBottom: '1rem',
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 600,
+                  fontSize: '0.95rem',
+                }}
+              >
+                Contáctanos
+              </h4>
+              <p
+                style={{ fontSize: '0.88rem', color: 'var(--verde-salvia)', marginBottom: '1rem' }}
+              >
+                San José, Costa Rica
+                <br />
                 Pagos por SINPE Móvil y transferencia
               </p>
               <div style={{ display: 'flex', gap: '1rem', color: 'var(--beige-arena)' }}>
-                <a href="https://www.facebook.com/CajasdemaderaECOTiquicia?locale=es_LA" target="_blank" rel="noreferrer" aria-label="Facebook de Eco Tiquisia">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+                <a
+                  href="https://www.facebook.com/CajasdemaderaECOTiquicia?locale=es_LA"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Facebook de Eco Tiquisia"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="22"
+                    height="22"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
                     <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z" />
                   </svg>
                 </a>
-                <a href="https://www.instagram.com/eco_tiquicia/" target="_blank" rel="noreferrer" aria-label="Instagram de Eco Tiquisia">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+                <a
+                  href="https://www.instagram.com/eco_tiquicia/"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Instagram de Eco Tiquisia"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="22"
+                    height="22"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
                     <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z" />
                   </svg>
                 </a>
-                <a href={getWhatsAppUrl('Hola, me gustaría hacer una consulta sobre Eco Tiquisia')} target="_blank" rel="noreferrer" aria-label="WhatsApp de Eco Tiquisia">
+                <a
+                  href={getWhatsAppUrl('Hola, me gustaría hacer una consulta sobre Eco Tiquisia')}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="WhatsApp de Eco Tiquisia"
+                >
                   <MessageCircle size={22} aria-hidden="true" />
                 </a>
               </div>
             </div>
           </div>
 
-          <div style={{ borderTop: '1px solid rgba(255,255,255,0.12)', paddingTop: '1.5rem', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+          <div
+            style={{
+              borderTop: '1px solid rgba(255,255,255,0.12)',
+              paddingTop: '1.5rem',
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: '1rem',
+            }}
+          >
             <p
               onClick={handleFooterClick}
-              style={{ fontSize: '0.84rem', color: 'var(--verde-salvia)', cursor: 'default', userSelect: 'none', margin: 0 }}
+              style={{
+                fontSize: '0.84rem',
+                color: 'var(--verde-salvia)',
+                cursor: 'default',
+                userSelect: 'none',
+                margin: 0,
+              }}
             >
-              © {new Date().getFullYear()} Todos los derechos reservados Eco Tiquicia, San José, Costa Rica
+              © {new Date().getFullYear()} Todos los derechos reservados Eco Tiquicia, San José,
+              Costa Rica
             </p>
             <p style={{ fontSize: '0.84rem', color: 'var(--verde-salvia)', margin: 0 }}>
-              Creado por <span style={{ color: 'var(--beige-arena)', fontWeight: 'bold' }}>Intelligent System</span>
+              Creado por{' '}
+              <span style={{ color: 'var(--beige-arena)', fontWeight: 'bold' }}>
+                Intelligent System
+              </span>
             </p>
           </div>
         </div>
       </footer>
 
       {showLogin && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'var(--blanco)', zIndex: 9999, display: 'flex' }}>
-          <button type="button" onClick={() => setShowLogin(false)} aria-label="Cerrar acceso administrativo" style={{ position: 'absolute', top: '1.5rem', left: '1.5rem', background: 'var(--crema-natural)', border: 'none', fontSize: '1.5rem', cursor: 'pointer', width: '44px', height: '44px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 10px rgba(0,0,0,0.1)', zIndex: 10 }}>×</button>
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'var(--blanco)',
+            zIndex: 9999,
+            display: 'flex',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setShowLogin(false)}
+            aria-label="Cerrar acceso administrativo"
+            style={{
+              position: 'absolute',
+              top: '1.5rem',
+              left: '1.5rem',
+              background: 'var(--crema-natural)',
+              border: 'none',
+              fontSize: '1.5rem',
+              cursor: 'pointer',
+              width: '44px',
+              height: '44px',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 2px 10px rgba(0,0,0,0.1)',
+              zIndex: 10,
+            }}
+          >
+            ×
+          </button>
           <div className="login-image-panel" />
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '3rem' }}>
+          <div
+            style={{
+              flex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '3rem',
+            }}
+          >
             <div style={{ width: '100%', maxWidth: '400px' }}>
               <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
-                <h2 style={{ color: 'var(--verde-bosque)', fontSize: '2.5rem', margin: 0 }}>Eco Tiquisia</h2>
-                <p style={{ fontSize: '0.9rem', color: 'var(--verde-oliva)', textTransform: 'uppercase', letterSpacing: '2px', marginTop: '0.5rem' }}>Portal Administrativo</p>
+                <h2 style={{ color: 'var(--verde-bosque)', fontSize: '2.5rem', margin: 0 }}>
+                  Eco Tiquisia
+                </h2>
+                <p
+                  style={{
+                    fontSize: '0.9rem',
+                    color: 'var(--verde-oliva)',
+                    textTransform: 'uppercase',
+                    letterSpacing: '2px',
+                    marginTop: '0.5rem',
+                  }}
+                >
+                  Portal Administrativo
+                </p>
               </div>
-              <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+              <form
+                onSubmit={handleLogin}
+                style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}
+              >
                 <div>
-                  <label htmlFor="admin-login-email" style={{ fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--verde-bosque)', display: 'block', marginBottom: '0.5rem' }}>CORREO ELECTRÓNICO</label>
-                  <input id="admin-login-email" type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} required style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: '1px solid #ddd', backgroundColor: '#f9f9f9' }} placeholder="admin@ecotiquisia.com" />
+                  <label
+                    htmlFor="admin-login-email"
+                    style={{
+                      fontSize: '0.8rem',
+                      fontWeight: 'bold',
+                      color: 'var(--verde-bosque)',
+                      display: 'block',
+                      marginBottom: '0.5rem',
+                    }}
+                  >
+                    CORREO ELECTRÓNICO
+                  </label>
+                  <input
+                    id="admin-login-email"
+                    type="email"
+                    autoComplete="username"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    style={{
+                      width: '100%',
+                      padding: '1rem',
+                      borderRadius: '8px',
+                      border: '1px solid #ddd',
+                      backgroundColor: '#f9f9f9',
+                    }}
+                    placeholder="admin@ecotiquisia.com"
+                  />
                 </div>
                 <div>
-                  <label htmlFor="admin-login-pass" style={{ fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--verde-bosque)', display: 'block', marginBottom: '0.5rem' }}>CONTRASEÑA</label>
-                  <input id="admin-login-pass" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: '1px solid #ddd', backgroundColor: '#f9f9f9' }} placeholder="••••••••" />
+                  <label
+                    htmlFor="admin-login-pass"
+                    style={{
+                      fontSize: '0.8rem',
+                      fontWeight: 'bold',
+                      color: 'var(--verde-bosque)',
+                      display: 'block',
+                      marginBottom: '0.5rem',
+                    }}
+                  >
+                    CONTRASEÑA
+                  </label>
+                  <input
+                    id="admin-login-pass"
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    style={{
+                      width: '100%',
+                      padding: '1rem',
+                      borderRadius: '8px',
+                      border: '1px solid #ddd',
+                      backgroundColor: '#f9f9f9',
+                    }}
+                    placeholder="••••••••"
+                  />
                 </div>
-                <button type="submit" className="btn-primary" style={{ marginTop: '1rem', padding: '1rem', fontSize: '1rem', borderRadius: '8px' }}>Ingresar al Sistema</button>
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  style={{
+                    marginTop: '1rem',
+                    padding: '1rem',
+                    fontSize: '1rem',
+                    borderRadius: '8px',
+                  }}
+                >
+                  Ingresar al Sistema
+                </button>
               </form>
             </div>
           </div>
@@ -485,13 +838,22 @@ const Footer = ({ categorias }: { categorias: string[] }) => {
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   if (!localStorage.getItem('adminToken')) {
-    return <div style={{ padding: '3rem', textAlign: 'center' }}><h2>Acceso Denegado</h2><Link to="/">Volver al Inicio</Link></div>;
+    return (
+      <div style={{ padding: '3rem', textAlign: 'center' }}>
+        <h2>Acceso Denegado</h2>
+        <Link to="/">Volver al Inicio</Link>
+      </div>
+    );
   }
   return <>{children}</>;
 };
 
 const AppContent = () => {
-  const [toast, setToast] = useState<{ message: string; show: boolean; fade: boolean }>({ message: '', show: false, fade: false });
+  const [toast, setToast] = useState<{ message: string; show: boolean; fade: boolean }>({
+    message: '',
+    show: false,
+    fade: false,
+  });
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
   const location = useLocation();
   const [categorias, setCategorias] = useState<string[]>(() => {
@@ -560,20 +922,36 @@ const AppContent = () => {
     window.scrollTo(0, 0);
   }, [location.pathname, location.search, location.hash]);
 
-  const hasStickyBottomBar = isMobile && (location.pathname.includes('/checkout') || location.pathname.includes('/producto/'));
+  const hasStickyBottomBar =
+    isMobile &&
+    (location.pathname.includes('/checkout') || location.pathname.includes('/producto/'));
   const isAdmin = location.pathname === '/admin';
 
   if (isAdmin) {
     return (
       <>
         {toast.show && (
-          <div role="status" aria-live="polite" className={`toast ${toast.fade ? 'fade-out' : ''}`} style={{
-            position: 'fixed', top: '1.5rem', right: '1.5rem', zIndex: 10000,
-            backgroundColor: 'var(--crema-natural)', color: 'var(--negro-carbon)',
-            padding: '0.9rem 1.3rem', borderRadius: '10px', boxShadow: '0 8px 25px rgba(0,0,0,0.14)',
-            borderLeft: '4px solid var(--verde-bosque)', display: 'flex', alignItems: 'center', gap: '0.75rem',
-            fontWeight: 500
-          }}>
+          <div
+            role="status"
+            aria-live="polite"
+            className={`toast ${toast.fade ? 'fade-out' : ''}`}
+            style={{
+              position: 'fixed',
+              top: '1.5rem',
+              right: '1.5rem',
+              zIndex: 10000,
+              backgroundColor: 'var(--crema-natural)',
+              color: 'var(--negro-carbon)',
+              padding: '0.9rem 1.3rem',
+              borderRadius: '10px',
+              boxShadow: '0 8px 25px rgba(0,0,0,0.14)',
+              borderLeft: '4px solid var(--verde-bosque)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.75rem',
+              fontWeight: 500,
+            }}
+          >
             <span style={{ color: 'var(--verde-bosque)', fontSize: '1.1rem' }}>✓</span>
             {toast.message}
           </div>
@@ -583,7 +961,11 @@ const AppContent = () => {
             path="/admin"
             element={
               <ProtectedRoute>
-                <Suspense fallback={<div style={{ padding: '3rem', textAlign: 'center' }}>Cargando panel...</div>}>
+                <Suspense
+                  fallback={
+                    <div style={{ padding: '3rem', textAlign: 'center' }}>Cargando panel...</div>
+                  }
+                >
                   <AdminDashboard />
                 </Suspense>
               </ProtectedRoute>
@@ -595,17 +977,41 @@ const AppContent = () => {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', paddingBottom: hasStickyBottomBar ? '80px' : '0' }}>
-      <a href="#main-content" className="skip-link">Ir al contenido principal</a>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: '100dvh',
+        paddingBottom: hasStickyBottomBar ? '80px' : '0',
+      }}
+    >
+      <a href="#main-content" className="skip-link">
+        Ir al contenido principal
+      </a>
 
       {toast.show && (
-        <div role="status" aria-live="polite" className={`toast ${toast.fade ? 'fade-out' : ''}`} style={{
-          position: 'fixed', top: '6.85rem', right: '1rem', zIndex: 10000,
-          backgroundColor: 'var(--verde-bosque)', color: 'var(--blanco)',
-          padding: '0.78rem 1.2rem', borderRadius: '999px', boxShadow: '0 10px 28px rgba(0,0,0,0.2)',
-          display: 'flex', alignItems: 'center', gap: '0.55rem', fontWeight: 600, fontSize: '0.88rem',
-          maxWidth: 'calc(100vw - 2rem)'
-        }}>
+        <div
+          role="status"
+          aria-live="polite"
+          className={`toast ${toast.fade ? 'fade-out' : ''}`}
+          style={{
+            position: 'fixed',
+            top: '6.85rem',
+            right: '1rem',
+            zIndex: 10000,
+            backgroundColor: 'var(--verde-bosque)',
+            color: 'var(--blanco)',
+            padding: '0.78rem 1.2rem',
+            borderRadius: '999px',
+            boxShadow: '0 10px 28px rgba(0,0,0,0.2)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.55rem',
+            fontWeight: 600,
+            fontSize: '0.88rem',
+            maxWidth: 'calc(100vw - 2rem)',
+          }}
+        >
           <span>✓</span>
           <span>{toast.message}</span>
         </div>
@@ -614,7 +1020,16 @@ const AppContent = () => {
       <Header categorias={categorias} />
 
       <main id="main-content" tabIndex={-1} style={{ flex: 1 }}>
-        <Suspense fallback={<div className="container" style={{ paddingBlock: '3rem', textAlign: 'center', color: 'var(--texto-suave)' }}>Cargando…</div>}>
+        <Suspense
+          fallback={
+            <div
+              className="container"
+              style={{ paddingBlock: '3rem', textAlign: 'center', color: 'var(--texto-suave)' }}
+            >
+              Cargando…
+            </div>
+          }
+        >
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/catalogo" element={<Catalog />} />
@@ -647,10 +1062,16 @@ const AppContent = () => {
             justifyContent: 'center',
             boxShadow: '0 8px 20px -4px rgba(16, 32, 22, 0.28)',
             zIndex: 90,
-            transition: 'bottom 0.3s ease'
+            transition: 'bottom 0.3s ease',
           }}
         >
-          <svg viewBox="0 0 32 32" width={isMobile ? '24' : '27'} height={isMobile ? '24' : '27'} fill="currentColor" aria-hidden="true">
+          <svg
+            viewBox="0 0 32 32"
+            width={isMobile ? '24' : '27'}
+            height={isMobile ? '24' : '27'}
+            fill="currentColor"
+            aria-hidden="true"
+          >
             <path d="M16.082 1.487c-8.087 0-14.646 6.559-14.646 14.646 0 2.585.672 5.109 1.946 7.337L1.319 30.513l7.213-2.062c2.146 1.161 4.567 1.776 7.054 1.776h.005c8.084 0 14.643-6.559 14.643-14.646 0-3.918-1.526-7.6-4.296-10.37s-6.452-4.294-10.37-4.294zM16.082 27.67c-2.189 0-4.336-.588-6.216-1.704l-.446-.264-4.619 1.32.122-4.502-.29-.461a12.115 12.115 0 0 1-1.854-6.425c0-6.685 5.441-12.126 12.126-12.126 3.24 0 6.284 1.262 8.575 3.553 2.291 2.291 3.553 5.335 3.553 8.575 0 6.684-5.441 12.125-12.126 12.125h-.006l.006-.006v.006zm6.65-9.088c-.364-.183-2.152-1.062-2.486-1.183-.334-.122-.577-.183-.82.183-.243.364-.941 1.183-1.154 1.426-.213.243-.425.274-.789.091-.364-.182-1.536-.566-2.928-1.805-1.082-1.026-1.814-2.293-2.027-2.658-.213-.365-.022-.562.16-.743.164-.164.364-.426.547-.639.182-.213.243-.365.365-.609.122-.243.061-.456-.031-.639-.091-.182-.82-1.979-1.124-2.709-.295-.71-.595-.614-.82-.625-.213-.01-.456-.011-.699-.011-.243 0-.638.091-.972.456-.334.365-1.275 1.247-1.275 3.042 0 1.795 1.306 3.53 1.488 3.774.182.244 2.57 3.924 6.225 5.503.871.378 1.551.603 2.081.772.876.279 1.674.24 2.3.146.702-.106 2.152-.88 2.455-1.732.304-.852.304-1.583.213-1.734-.091-.153-.334-.244-.698-.427z" />
           </svg>
         </a>

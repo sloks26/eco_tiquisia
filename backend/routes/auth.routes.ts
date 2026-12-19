@@ -11,7 +11,10 @@ const JWT_SECRET = process.env.JWT_SECRET || 'eco_tiquisia_super_secret_key_2026
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
   max: 5, // Limita a 5 peticiones por IP cada 15 min
-  message: { success: false, message: 'Demasiados intentos de inicio de sesión, intenta de nuevo después de 15 minutos.' }
+  message: {
+    success: false,
+    message: 'Demasiados intentos de inicio de sesión, intenta de nuevo después de 15 minutos.',
+  },
 });
 
 router.post('/login', loginLimiter, async (req, res) => {

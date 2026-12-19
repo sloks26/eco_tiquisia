@@ -11,28 +11,25 @@ const CATEGORY_MAPPINGS: Record<string, string> = {
   'cajas para verduras': 'Cajas para Verduras',
   'caja para verdura': 'Cajas para Verduras',
   'caja tomatera': 'Cajas para Verduras',
-  
+
   'caja decorativa': 'Cajas Decorativas',
   'cajas decorativas': 'Cajas Decorativas',
-  
-  'mueble': 'Muebles',
-  'muebles': 'Muebles',
-  
-  'cocina': 'Cocina',
-  'artículos de cocina': 'Cocina'
+
+  mueble: 'Muebles',
+  muebles: 'Muebles',
+
+  cocina: 'Cocina',
+  'artículos de cocina': 'Cocina',
 };
 
-const OFFICIAL_CATEGORIES = [
-  'Muebles',
-  'Cajas Decorativas',
-  'Cajas para Verduras',
-  'Cocina'
-];
+const OFFICIAL_CATEGORIES = ['Muebles', 'Cajas Decorativas', 'Cajas para Verduras', 'Cocina'];
 
 async function migrateCategories() {
   try {
     console.log('Iniciando migración de categorías...');
-    await mongoose.connect(process.env.MONGO_URL || process.env.MONGODB_URI || 'mongodb://localhost:27017/eco_tiquisia');
+    await mongoose.connect(
+      process.env.MONGO_URL || process.env.MONGODB_URI || 'mongodb://localhost:27017/eco_tiquisia'
+    );
     console.log('Conectado a MongoDB');
 
     // 1. Crear categorías oficiales si no existen
@@ -53,9 +50,9 @@ async function migrateCategories() {
     for (const prod of productos) {
       const catOriginal = prod.categoria || '';
       const catMinuscula = catOriginal.trim().toLowerCase();
-      
+
       let catNueva = catOriginal;
-      
+
       // Buscar en el mapeo
       if (CATEGORY_MAPPINGS[catMinuscula]) {
         catNueva = CATEGORY_MAPPINGS[catMinuscula];
@@ -64,8 +61,8 @@ async function migrateCategories() {
         catNueva = catOriginal.charAt(0).toUpperCase() + catOriginal.slice(1).toLowerCase();
         const exists = await CategoryModel.findOne({ nombre: catNueva });
         if (!exists) {
-           await CategoryModel.create({ nombre: catNueva });
-           console.log(`Nueva categoría detectada y agregada a oficiales: ${catNueva}`);
+          await CategoryModel.create({ nombre: catNueva });
+          console.log(`Nueva categoría detectada y agregada a oficiales: ${catNueva}`);
         }
       }
 
@@ -79,7 +76,6 @@ async function migrateCategories() {
     }
 
     console.log(`Migración completada. ${actualizados} productos actualizados.`);
-
   } catch (error) {
     console.error('Error durante la migración:', error);
   } finally {

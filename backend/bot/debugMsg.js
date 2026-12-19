@@ -1,2 +1,2 @@
 const { readConfig } = require('../config/configManager');
-console.log("Checking last messages...");
+console.log('Checking last messages...');

@@ -21,7 +21,7 @@ router.get('/', async (req, res) => {
       hero_file: config.hero_file || fallbackHero,
       nosotros_file: config.nosotros_file,
       textos: config.textos,
-      horarios: config.horarios
+      horarios: config.horarios,
     });
   } catch (err) {
     res.status(500).json({ error: 'Error obteniendo configuración' });
@@ -33,7 +33,7 @@ router.get('/metricas', authMiddleware, async (req, res) => {
   try {
     const ordenes = await OrderModel.find({});
     const today = new Date().toISOString().split('T')[0];
-    
+
     let ingresosTotales = 0;
     let ordenesPendientes = 0;
     let ingresosHoy = 0;
@@ -53,17 +53,19 @@ router.get('/metricas', authMiddleware, async (req, res) => {
       }
     });
 
-    const chartData = Object.keys(ingresosPorDia).sort().map(date => ({
-      fecha: date,
-      ingresos: ingresosPorDia[date]
-    }));
+    const chartData = Object.keys(ingresosPorDia)
+      .sort()
+      .map((date) => ({
+        fecha: date,
+        ingresos: ingresosPorDia[date],
+      }));
 
     res.json({
       ingresosTotales,
       ingresosHoy,
       ordenesTotales: ordenes.length,
       ordenesPendientes,
-      chartData
+      chartData,
     });
   } catch (err) {
     res.status(500).json({ error: 'Error obteniendo métricas' });

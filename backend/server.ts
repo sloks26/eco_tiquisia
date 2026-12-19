@@ -13,9 +13,11 @@ import './config/db'; // Ensure DB is connected
 const app = express();
 const PORT = process.env.PORT || 8088;
 
-app.use(helmet({
-  contentSecurityPolicy: false // Desactivado para no bloquear assets de React en desarrollo/dist
-}));
+app.use(
+  helmet({
+    contentSecurityPolicy: false, // Desactivado para no bloquear assets de React en desarrollo/dist
+  })
+);
 app.use(cors());
 app.use(express.json());
 

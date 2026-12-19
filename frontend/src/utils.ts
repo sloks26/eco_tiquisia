@@ -20,7 +20,7 @@ export const formatPrice = (price: string | number): string => {
   return new Intl.NumberFormat('es-CR', {
     style: 'currency',
     currency: 'CRC',
-    minimumFractionDigits: 0
+    minimumFractionDigits: 0,
   }).format(num);
 };
 
@@ -28,8 +28,10 @@ export const getProductImages = (product?: Partial<Product> | null): string[] =>
   if (!product) return [];
   const list = [
     ...(Array.isArray(product.imagenes) ? product.imagenes : []),
-    product.imagen
-  ].filter((src): src is string => Boolean(src && typeof src === 'string' && src.trim().length > 0));
+    product.imagen,
+  ].filter((src): src is string =>
+    Boolean(src && typeof src === 'string' && src.trim().length > 0)
+  );
   return Array.from(new Set(list));
 };
 
@@ -45,7 +47,7 @@ export const addProductToCart = (product: Product, cantidad = 1): void => {
   window.dispatchEvent(new Event('cartUpdated'));
   window.dispatchEvent(
     new CustomEvent('showToast', {
-      detail: `${product.nombre} añadido al carrito`
+      detail: `${product.nombre} añadido al carrito`,
     })
   );
 };
@@ -127,26 +129,63 @@ export const invalidateApiCache = (): void => {
 };
 
 const OPTIMIZED_WEBP_FILES = new Set([
-  'bandeja_cuadrada_pino.png', 'bandeja_portavasos_1.png', 'bandeja_portavasos_2.png',
-  'bandeja_portavasos_3.png', 'bandeja_rectangular_asas.png', 'bandeja_solida_portavasos_asa.png',
-  'caja.png', 'caja_4_divisiones.jpg', 'caja_almacenamiento_pino_asas.png',
-  'caja_especiera_asas_1.png', 'caja_especiera_asas_2.png', 'caja_exhibidora_pino_grabada.png',
-  'caja_multiusos_abatible.png', 'caja_organizadora_bicolor.png', 'caja_plana_corrediza_1.png',
-  'caja_plana_corrediza_2.png', 'caja_rectangular_abierta.png', 'caja_tapa_corrediza.png',
-  'caja_tapa_pivotante.png', 'caja_tapa_zapato_1.png', 'caja_tapa_zapato_2.jpg',
-  'caja_tapa_zapato_3.jpg', 'caja_te_6_divisiones.png', 'caja_te_9_divisiones_abierta.png',
-  'caja_te_9_divisiones_cerrada.png', 'caja_te_grabada.png', 'cajon.png',
-  'cajon_cuadrado_listones.png', 'cajon_huacal_pino.png', 'canasta_asa_alta_1.png',
-  'canasta_asa_alta_2.png', 'canasta_asa_alta_3.png', 'cofre_broche_metalico.png',
-  'estuche_teca_broche_1.jpg', 'estuche_teca_broche_2.jpg', 'estuche_vino_corredizo_1.png',
-  'estuche_vino_corredizo_2.png', 'estuche_vino_corredizo_3.png', 'estuche_vino_corredizo_4.png',
-  'exhibidor_vino_2_copas.png', 'hero.png', 'hero_1787192973290.jpg',
-  'hero_female.png', 'hero_young.png', 'huacal_grande_pino_1.png',
-  'huacal_grande_pino_2.jpg', 'login_bg.png', 'mesa.png', 'nosotros.png',
-  'portacervezas_nogal_destapador.jpg', 'portacervezas_pino_destapador.png',
-  'producto_p3_1787274510368.jpg', 'producto_p3_1787274724747.jpg',
-  'producto_p_1787701327321_1787701327470.jpeg', 'producto_p_1787701327321_1787701327658.jpeg',
-  'producto_p_1787701327321_1787701327769.jpeg', 'tabla.png'
+  'bandeja_cuadrada_pino.png',
+  'bandeja_portavasos_1.png',
+  'bandeja_portavasos_2.png',
+  'bandeja_portavasos_3.png',
+  'bandeja_rectangular_asas.png',
+  'bandeja_solida_portavasos_asa.png',
+  'caja.png',
+  'caja_4_divisiones.jpg',
+  'caja_almacenamiento_pino_asas.png',
+  'caja_especiera_asas_1.png',
+  'caja_especiera_asas_2.png',
+  'caja_exhibidora_pino_grabada.png',
+  'caja_multiusos_abatible.png',
+  'caja_organizadora_bicolor.png',
+  'caja_plana_corrediza_1.png',
+  'caja_plana_corrediza_2.png',
+  'caja_rectangular_abierta.png',
+  'caja_tapa_corrediza.png',
+  'caja_tapa_pivotante.png',
+  'caja_tapa_zapato_1.png',
+  'caja_tapa_zapato_2.jpg',
+  'caja_tapa_zapato_3.jpg',
+  'caja_te_6_divisiones.png',
+  'caja_te_9_divisiones_abierta.png',
+  'caja_te_9_divisiones_cerrada.png',
+  'caja_te_grabada.png',
+  'cajon.png',
+  'cajon_cuadrado_listones.png',
+  'cajon_huacal_pino.png',
+  'canasta_asa_alta_1.png',
+  'canasta_asa_alta_2.png',
+  'canasta_asa_alta_3.png',
+  'cofre_broche_metalico.png',
+  'estuche_teca_broche_1.jpg',
+  'estuche_teca_broche_2.jpg',
+  'estuche_vino_corredizo_1.png',
+  'estuche_vino_corredizo_2.png',
+  'estuche_vino_corredizo_3.png',
+  'estuche_vino_corredizo_4.png',
+  'exhibidor_vino_2_copas.png',
+  'hero.png',
+  'hero_1787192973290.jpg',
+  'hero_female.png',
+  'hero_young.png',
+  'huacal_grande_pino_1.png',
+  'huacal_grande_pino_2.jpg',
+  'login_bg.png',
+  'mesa.png',
+  'nosotros.png',
+  'portacervezas_nogal_destapador.jpg',
+  'portacervezas_pino_destapador.png',
+  'producto_p3_1787274510368.jpg',
+  'producto_p3_1787274724747.jpg',
+  'producto_p_1787701327321_1787701327470.jpeg',
+  'producto_p_1787701327321_1787701327658.jpeg',
+  'producto_p_1787701327321_1787701327769.jpeg',
+  'tabla.png',
 ]);
 
 export const getWebpUploadUrl = (src?: string): string | null => {

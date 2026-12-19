@@ -35,7 +35,9 @@ export const OptimizedPicture: React.FC<OptimizedPictureProps> = ({
   const webpSrc = getWebpUploadUrl(src);
 
   return (
-    <picture style={pictureStyle ? { ...DEFAULT_PICTURE_STYLE, ...pictureStyle } : DEFAULT_PICTURE_STYLE}>
+    <picture
+      style={pictureStyle ? { ...DEFAULT_PICTURE_STYLE, ...pictureStyle } : DEFAULT_PICTURE_STYLE}
+    >
       {webpSrc && <source srcSet={webpSrc} type="image/webp" />}
       <img
         src={src}

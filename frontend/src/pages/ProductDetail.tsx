@@ -1,9 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2, MessageCircle, Minus, Plus, ShieldCheck, ShoppingBag, Truck, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  MessageCircle,
+  Minus,
+  Plus,
+  ShieldCheck,
+  ShoppingBag,
+  Truck,
+  X,
+} from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 import ProductQuickViewModal from '../components/ProductQuickViewModal';
-import { Product, addProductToCart, fetchCachedJson, formatPrice, getCachedJson, getProductImages, getWhatsAppUrl } from '../utils';
+import {
+  Product,
+  addProductToCart,
+  fetchCachedJson,
+  formatPrice,
+  getCachedJson,
+  getProductImages,
+  getWhatsAppUrl,
+} from '../utils';
 import { OptimizedPicture } from '../components/common/OptimizedPicture';
 
 const ProductDetail = () => {
@@ -30,7 +50,11 @@ const ProductDetail = () => {
     const cachedMatch = cachedAll?.find((p) => p.id === id) || null;
     if (cachedMatch) {
       setProducto(cachedMatch);
-      setRelatedProducts((cachedAll || []).filter((p) => p.categoria === cachedMatch.categoria && p.id !== cachedMatch.id).slice(0, 4));
+      setRelatedProducts(
+        (cachedAll || [])
+          .filter((p) => p.categoria === cachedMatch.categoria && p.id !== cachedMatch.id)
+          .slice(0, 4)
+      );
       setLoading(false);
     } else {
       setLoading(true);
@@ -45,13 +69,15 @@ const ProductDetail = () => {
         if (!res.ok) throw new Error('Not found');
         return res.json();
       }),
-      fetchCachedJson<Product[]>('/api/productos', [])
+      fetchCachedJson<Product[]>('/api/productos', []),
     ])
       .then(([prod, allProds]) => {
         if (!active) return;
         setProducto(prod);
         if (prod && Array.isArray(allProds)) {
-          const sameCat = allProds.filter((p: Product) => p.categoria === prod.categoria && p.id !== prod.id);
+          const sameCat = allProds.filter(
+            (p: Product) => p.categoria === prod.categoria && p.id !== prod.id
+          );
           setRelatedProducts(sameCat.slice(0, 4));
         }
         setLoading(false);
@@ -62,7 +88,9 @@ const ProductDetail = () => {
         if (!cachedMatch) setProducto(null);
         setLoading(false);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   useEffect(() => {
@@ -82,8 +110,14 @@ const ProductDetail = () => {
           <div className="skeleton-img" />
           <div>
             <div className="skeleton-text" style={{ width: '35%' }} />
-            <div className="skeleton-text" style={{ width: '85%', height: '2.5rem', marginBottom: '1rem' }} />
-            <div className="skeleton-text" style={{ width: '40%', height: '1.75rem', marginBottom: '1.5rem' }} />
+            <div
+              className="skeleton-text"
+              style={{ width: '85%', height: '2.5rem', marginBottom: '1rem' }}
+            />
+            <div
+              className="skeleton-text"
+              style={{ width: '40%', height: '1.75rem', marginBottom: '1.5rem' }}
+            />
             <div className="skeleton-text" style={{ width: '100%' }} />
             <div className="skeleton-text" style={{ width: '92%', marginBottom: '2rem' }} />
             <div className="skeleton-box" style={{ width: '100%', height: '3rem' }} />
@@ -97,7 +131,9 @@ const ProductDetail = () => {
     return (
       <div className="container py-2 text-center" style={{ paddingBlock: '5rem' }}>
         <h1 style={{ marginBottom: '1rem' }}>Producto no encontrado</h1>
-        <Link to="/catalogo" className="btn-primary">Volver al Catálogo</Link>
+        <Link to="/catalogo" className="btn-primary">
+          Volver al Catálogo
+        </Link>
       </div>
     );
   }
@@ -105,7 +141,8 @@ const ProductDetail = () => {
   const images = getProductImages(producto);
   const currentImage = images[activeIndex] || images[0] || '/uploads/caja.png';
   const isWholesale = Boolean(producto.precioPorMayor && cantidad >= 6);
-  const currentPrice = isWholesale && producto.precioPorMayor ? producto.precioPorMayor : producto.precio;
+  const currentPrice =
+    isWholesale && producto.precioPorMayor ? producto.precioPorMayor : producto.precio;
 
   const prevImage = () => setActiveIndex((i) => (i - 1 + images.length) % images.length);
   const nextImage = () => setActiveIndex((i) => (i + 1) % images.length);
@@ -113,13 +150,43 @@ const ProductDetail = () => {
   return (
     <div className="container" style={{ paddingBlock: 'clamp(1.5rem, 3vw, 2.5rem) 3.5rem' }}>
       {/* Breadcrumb */}
-      <nav aria-label="Ruta de navegación" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem', fontSize: '0.86rem', color: 'var(--verde-oliva)', marginBottom: '1.5rem' }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', whiteSpace: 'nowrap' }}>
-          <Link to="/" style={{ fontWeight: 500 }}>Inicio</Link>
+      <nav
+        aria-label="Ruta de navegación"
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: '0.4rem',
+          fontSize: '0.86rem',
+          color: 'var(--verde-oliva)',
+          marginBottom: '1.5rem',
+        }}
+      >
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <Link to="/" style={{ fontWeight: 500 }}>
+            Inicio
+          </Link>
           <span aria-hidden="true">/</span>
         </span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', whiteSpace: 'nowrap' }}>
-          <Link to={`/catalogo?categoria=${encodeURIComponent(producto.categoria)}`} style={{ fontWeight: 500 }}>
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <Link
+            to={`/catalogo?categoria=${encodeURIComponent(producto.categoria)}`}
+            style={{ fontWeight: 500 }}
+          >
             {producto.categoria}
           </Link>
           <span aria-hidden="true">/</span>
@@ -130,9 +197,23 @@ const ProductDetail = () => {
       <div className="product-detail-layout">
         {/* Studio Gallery */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-          <div style={{ position: 'relative', aspectRatio: '4 / 5', maxHeight: '560px', width: '100%', borderRadius: '6px', overflow: 'hidden', backgroundColor: 'var(--estudio-fondo)', border: '1px solid var(--borde-suave)' }}>
+          <div
+            style={{
+              position: 'relative',
+              aspectRatio: '4 / 5',
+              maxHeight: '560px',
+              width: '100%',
+              borderRadius: '6px',
+              overflow: 'hidden',
+              backgroundColor: 'var(--estudio-fondo)',
+              border: '1px solid var(--borde-suave)',
+            }}
+          >
             {producto.oferta && (
-              <span className="badge-oferta" style={{ position: 'absolute', top: '1rem', left: '1rem', zIndex: 2 }}>
+              <span
+                className="badge-oferta"
+                style={{ position: 'absolute', top: '1rem', left: '1rem', zIndex: 2 }}
+              >
                 OFERTA
               </span>
             )}
@@ -166,7 +247,7 @@ const ProductDetail = () => {
                 alignItems: 'center',
                 gap: '0.35rem',
                 cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.12)'
+                boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
               }}
             >
               <Maximize2 size={14} aria-hidden="true" />
@@ -193,7 +274,7 @@ const ProductDetail = () => {
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center'
+                    justifyContent: 'center',
                   }}
                 >
                   <ChevronLeft size={18} />
@@ -216,7 +297,7 @@ const ProductDetail = () => {
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center'
+                    justifyContent: 'center',
                   }}
                 >
                   <ChevronRight size={18} />
@@ -226,7 +307,14 @@ const ProductDetail = () => {
           </div>
 
           {images.length > 1 && (
-            <div style={{ display: 'flex', gap: '0.65rem', overflowX: 'auto', paddingBottom: '0.25rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                gap: '0.65rem',
+                overflowX: 'auto',
+                paddingBottom: '0.25rem',
+              }}
+            >
               {images.map((img, idx) => (
                 <button
                   key={img}
@@ -242,9 +330,12 @@ const ProductDetail = () => {
                     overflow: 'hidden',
                     cursor: 'pointer',
                     flexShrink: 0,
-                    border: activeIndex === idx ? '2.5px solid var(--verde-bosque)' : '2px solid transparent',
+                    border:
+                      activeIndex === idx
+                        ? '2.5px solid var(--verde-bosque)'
+                        : '2px solid transparent',
                     opacity: activeIndex === idx ? 1 : 0.72,
-                    background: 'var(--estudio-fondo)'
+                    background: 'var(--estudio-fondo)',
                   }}
                 >
                   <OptimizedPicture
@@ -274,24 +365,48 @@ const ProductDetail = () => {
                 backgroundColor: 'var(--crema-natural)',
                 padding: '0.3rem 0.75rem',
                 borderRadius: '4px',
-                marginBottom: '0.65rem'
+                marginBottom: '0.65rem',
               }}
             >
               {producto.categoria}
             </Link>
 
-            <h1 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.45rem)', margin: 0, color: 'var(--verde-bosque)' }}>
+            <h1
+              style={{
+                fontSize: 'clamp(1.75rem, 3vw, 2.45rem)',
+                margin: 0,
+                color: 'var(--verde-bosque)',
+              }}
+            >
               {producto.nombre}
             </h1>
           </div>
 
           {!isMobile && (
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.9rem', flexWrap: 'wrap' }}>
-              <p style={{ fontSize: '1.9rem', color: 'var(--cafe-madera)', fontWeight: 700, margin: 0 }}>
+            <div
+              style={{ display: 'flex', alignItems: 'baseline', gap: '0.9rem', flexWrap: 'wrap' }}
+            >
+              <p
+                style={{
+                  fontSize: '1.9rem',
+                  color: 'var(--cafe-madera)',
+                  fontWeight: 700,
+                  margin: 0,
+                }}
+              >
                 {formatPrice(currentPrice)}
               </p>
               {producto.precioPorMayor && (
-                <span style={{ backgroundColor: '#e6f4ea', color: 'var(--verde-bosque)', padding: '0.3rem 0.75rem', borderRadius: '999px', fontSize: '0.82rem', fontWeight: 600 }}>
+                <span
+                  style={{
+                    backgroundColor: '#e6f4ea',
+                    color: 'var(--verde-bosque)',
+                    padding: '0.3rem 0.75rem',
+                    borderRadius: '999px',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                  }}
+                >
                   {isWholesale
                     ? '¡Precio por mayor aplicado!'
                     : `6+ uds: ${formatPrice(producto.precioPorMayor)} c/u`}
@@ -305,46 +420,123 @@ const ProductDetail = () => {
           </p>
 
           {(producto.dimensiones || producto.tipoMadera) && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.75rem', padding: '1rem', backgroundColor: 'var(--crema-clara)', borderRadius: '14px', border: '1px solid var(--borde-suave)' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+                gap: '0.75rem',
+                padding: '1rem',
+                backgroundColor: 'var(--crema-clara)',
+                borderRadius: '14px',
+                border: '1px solid var(--borde-suave)',
+              }}
+            >
               {producto.tipoMadera && (
                 <div>
-                  <span style={{ display: 'block', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--verde-oliva)', fontWeight: 700 }}>
+                  <span
+                    style={{
+                      display: 'block',
+                      fontSize: '0.75rem',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.06em',
+                      color: 'var(--verde-oliva)',
+                      fontWeight: 700,
+                    }}
+                  >
                     Material
                   </span>
-                  <strong style={{ color: 'var(--verde-bosque)', fontSize: '0.96rem' }}>{producto.tipoMadera}</strong>
+                  <strong style={{ color: 'var(--verde-bosque)', fontSize: '0.96rem' }}>
+                    {producto.tipoMadera}
+                  </strong>
                 </div>
               )}
               {producto.dimensiones && (
                 <div>
-                  <span style={{ display: 'block', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--verde-oliva)', fontWeight: 700 }}>
+                  <span
+                    style={{
+                      display: 'block',
+                      fontSize: '0.75rem',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.06em',
+                      color: 'var(--verde-oliva)',
+                      fontWeight: 700,
+                    }}
+                  >
                     Dimensiones
                   </span>
-                  <strong style={{ color: 'var(--verde-bosque)', fontSize: '0.96rem' }}>{producto.dimensiones}</strong>
+                  <strong style={{ color: 'var(--verde-bosque)', fontSize: '0.96rem' }}>
+                    {producto.dimensiones}
+                  </strong>
                 </div>
               )}
             </div>
           )}
 
           <div>
-            <span style={{ display: 'block', fontSize: '0.88rem', fontWeight: 700, color: 'var(--verde-bosque)', marginBottom: '0.5rem' }}>
+            <span
+              style={{
+                display: 'block',
+                fontSize: '0.88rem',
+                fontWeight: 700,
+                color: 'var(--verde-bosque)',
+                marginBottom: '0.5rem',
+              }}
+            >
               Cantidad
             </span>
             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', border: '1px solid var(--borde-suave)', borderRadius: '999px', backgroundColor: 'var(--crema-clara)' }}>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  border: '1px solid var(--borde-suave)',
+                  borderRadius: '999px',
+                  backgroundColor: 'var(--crema-clara)',
+                }}
+              >
                 <button
                   type="button"
                   aria-label="Disminuir cantidad"
                   onClick={() => setCantidad(Math.max(1, cantidad - 1))}
-                  style={{ width: '44px', height: '44px', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--verde-bosque)' }}
+                  style={{
+                    width: '44px',
+                    height: '44px',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: 'var(--verde-bosque)',
+                  }}
                 >
                   <Minus size={16} />
                 </button>
-                <span style={{ paddingInline: '0.75rem', minWidth: '36px', textAlign: 'center', fontWeight: 700 }}>{cantidad}</span>
+                <span
+                  style={{
+                    paddingInline: '0.75rem',
+                    minWidth: '36px',
+                    textAlign: 'center',
+                    fontWeight: 700,
+                  }}
+                >
+                  {cantidad}
+                </span>
                 <button
                   type="button"
                   aria-label="Aumentar cantidad"
                   onClick={() => setCantidad(cantidad + 1)}
-                  style={{ width: '44px', height: '44px', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--verde-bosque)' }}
+                  style={{
+                    width: '44px',
+                    height: '44px',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: 'var(--verde-bosque)',
+                  }}
                 >
                   <Plus size={16} />
                 </button>
@@ -355,7 +547,14 @@ const ProductDetail = () => {
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.25rem' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.75rem',
+              marginTop: '0.25rem',
+            }}
+          >
             {!isMobile && (
               <button
                 type="button"
@@ -369,7 +568,9 @@ const ProductDetail = () => {
             )}
 
             <a
-              href={getWhatsAppUrl(`Hola Eco Tiquisia, me interesa "${producto.nombre}" (${cantidad} ud/s). ¿Me pueden brindar información sobre medidas, grabado o envío?`)}
+              href={getWhatsAppUrl(
+                `Hola Eco Tiquisia, me interesa "${producto.nombre}" (${cantidad} ud/s). ¿Me pueden brindar información sobre medidas, grabado o envío?`
+              )}
               target="_blank"
               rel="noreferrer"
               className="btn-secondary"
@@ -379,13 +580,34 @@ const ProductDetail = () => {
               <span>Consultar medida o grabado por WhatsApp</span>
             </a>
 
-            <Link to={`/catalogo?categoria=${encodeURIComponent(producto.categoria)}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.9rem', fontWeight: 600, color: 'var(--verde-oliva)', marginTop: '0.25rem' }}>
+            <Link
+              to={`/catalogo?categoria=${encodeURIComponent(producto.categoria)}`}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                fontSize: '0.9rem',
+                fontWeight: 600,
+                color: 'var(--verde-oliva)',
+                marginTop: '0.25rem',
+              }}
+            >
               <ArrowLeft size={16} aria-hidden="true" />
               <span>Ver más en {producto.categoria}</span>
             </Link>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', paddingTop: '1rem', borderTop: '1px solid var(--borde-suave)', fontSize: '0.86rem', color: '#4B5048' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.5rem',
+              paddingTop: '1rem',
+              borderTop: '1px solid var(--borde-suave)',
+              fontSize: '0.86rem',
+              color: '#4B5048',
+            }}
+          >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
               <Truck size={16} style={{ color: 'var(--verde-bosque)' }} aria-hidden="true" />
               Envíos a todo Costa Rica por Correos de Costa Rica o encomienda.
@@ -401,21 +623,28 @@ const ProductDetail = () => {
       {/* Related Products */}
       {relatedProducts.length > 0 && (
         <section style={{ marginTop: '4rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '1rem', marginBottom: '1.5rem' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'baseline',
+              gap: '1rem',
+              marginBottom: '1.5rem',
+            }}
+          >
             <h2 style={{ fontSize: 'clamp(1.5rem, 3vw, 2rem)', margin: 0 }}>
               Más en {producto.categoria}
             </h2>
-            <Link to={`/catalogo?categoria=${encodeURIComponent(producto.categoria)}`} style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--verde-oliva)' }}>
+            <Link
+              to={`/catalogo?categoria=${encodeURIComponent(producto.categoria)}`}
+              style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--verde-oliva)' }}
+            >
               Ver todos →
             </Link>
           </div>
           <div className="products-grid">
             {relatedProducts.map((rel) => (
-              <ProductCard
-                key={rel.id}
-                product={rel}
-                onQuickView={setQuickViewProduct}
-              />
+              <ProductCard key={rel.id} product={rel} onQuickView={setQuickViewProduct} />
             ))}
           </div>
         </section>
@@ -423,21 +652,44 @@ const ProductDetail = () => {
 
       {/* Sticky Bottom Bar for Mobile */}
       {isMobile && (
-        <div style={{
-          position: 'fixed',
-          bottom: 0, left: 0, right: 0,
-          backgroundColor: 'var(--blanco)',
-          padding: '0.85rem 1.25rem',
-          boxShadow: '0 -6px 24px rgba(0,0,0,0.12)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '1rem',
-          zIndex: 95
-        }}>
+        <div
+          style={{
+            position: 'fixed',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            backgroundColor: 'var(--blanco)',
+            padding: '0.85rem 1.25rem',
+            boxShadow: '0 -6px 24px rgba(0,0,0,0.12)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '1rem',
+            zIndex: 95,
+          }}
+        >
           <div>
-            <p style={{ margin: 0, fontSize: '0.72rem', color: 'var(--verde-oliva)', textTransform: 'uppercase', fontWeight: 700 }}>Precio</p>
-            <p style={{ margin: 0, fontSize: '1.25rem', color: 'var(--cafe-madera)', fontWeight: 700 }}>{formatPrice(currentPrice)}</p>
+            <p
+              style={{
+                margin: 0,
+                fontSize: '0.72rem',
+                color: 'var(--verde-oliva)',
+                textTransform: 'uppercase',
+                fontWeight: 700,
+              }}
+            >
+              Precio
+            </p>
+            <p
+              style={{
+                margin: 0,
+                fontSize: '1.25rem',
+                color: 'var(--cafe-madera)',
+                fontWeight: 700,
+              }}
+            >
+              {formatPrice(currentPrice)}
+            </p>
           </div>
           <button
             type="button"
@@ -456,7 +708,10 @@ const ProductDetail = () => {
         ref={lightboxRef}
         className="app-dialog"
         aria-label={`Vista ampliada de ${producto.nombre}`}
-        style={{ maxWidth: 'min(760px, calc(100% - 2rem))', backgroundColor: 'var(--estudio-fondo)' }}
+        style={{
+          maxWidth: 'min(760px, calc(100% - 2rem))',
+          backgroundColor: 'var(--estudio-fondo)',
+        }}
         onCancel={(e) => {
           e.preventDefault();
           setLightboxOpen(false);
@@ -465,28 +720,52 @@ const ProductDetail = () => {
           if (e.target === lightboxRef.current) setLightboxOpen(false);
         }}
       >
-        <div style={{ position: 'relative', padding: '1rem', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <div
+          style={{
+            position: 'relative',
+            padding: '1rem',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+          }}
+        >
           <button
             type="button"
             onClick={() => setLightboxOpen(false)}
             aria-label="Cerrar vista ampliada"
             autoFocus
-            style={{ position: 'absolute', top: '0.85rem', right: '0.85rem', width: '42px', height: '42px', borderRadius: '999px', border: '1px solid var(--borde-suave)', backgroundColor: 'var(--blanco)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}
+            style={{
+              position: 'absolute',
+              top: '0.85rem',
+              right: '0.85rem',
+              width: '42px',
+              height: '42px',
+              borderRadius: '999px',
+              border: '1px solid var(--borde-suave)',
+              backgroundColor: 'var(--blanco)',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 2,
+            }}
           >
             <X size={18} />
           </button>
           <img
             src={currentImage}
             alt={producto.nombre}
-            style={{ maxHeight: '82dvh', width: 'auto', objectFit: 'contain', borderRadius: '12px' }}
+            style={{
+              maxHeight: '82dvh',
+              width: 'auto',
+              objectFit: 'contain',
+              borderRadius: '12px',
+            }}
           />
         </div>
       </dialog>
 
-      <ProductQuickViewModal
-        product={quickViewProduct}
-        onClose={() => setQuickViewProduct(null)}
-      />
+      <ProductQuickViewModal product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
     </div>
   );
 };

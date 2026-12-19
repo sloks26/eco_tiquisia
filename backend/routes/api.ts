@@ -19,7 +19,7 @@ router.use('/config', configRoutes);
 router.use('/reviews', reviewRoutes);
 router.use('/categorias', categoryRoutes);
 
-// Mantener compatibilidad con los endpoints viejos de config si es necesario, 
+// Mantener compatibilidad con los endpoints viejos de config si es necesario,
 // pero en nuestro refactor el GET config es `/api/config/`
 // Y metricas es `/api/config/metricas`
 // Hero es `/api/config/hero`
@@ -41,7 +41,7 @@ router.get('/server/status', (req, res) => {
         status: p.pm2_env.status,
         cpu: p.monit ? p.monit.cpu : 0,
         mem: p.monit ? Math.round(p.monit.memory / 1024 / 1024) : 0,
-        uptime: Date.now() - p.pm2_env.pm_uptime
+        uptime: Date.now() - p.pm2_env.pm_uptime,
       }));
       res.json(data);
     } catch (e) {

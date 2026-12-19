@@ -11,6 +11,7 @@ const product_routes_1 = __importDefault(require("./product.routes"));
 const order_routes_1 = __importDefault(require("./order.routes"));
 const config_routes_1 = __importDefault(require("./config.routes"));
 const review_routes_1 = __importDefault(require("./review.routes"));
+const category_routes_1 = __importDefault(require("./category.routes"));
 const router = express_1.default.Router();
 // Modular Routes
 router.use('/auth', auth_routes_1.default);
@@ -18,6 +19,7 @@ router.use('/productos', product_routes_1.default);
 router.use('/ordenes', order_routes_1.default);
 router.use('/config', config_routes_1.default);
 router.use('/reviews', review_routes_1.default);
+router.use('/categorias', category_routes_1.default);
 // Mantener compatibilidad con los endpoints viejos de config si es necesario, 
 // pero en nuestro refactor el GET config es `/api/config/`
 // Y metricas es `/api/config/metricas`

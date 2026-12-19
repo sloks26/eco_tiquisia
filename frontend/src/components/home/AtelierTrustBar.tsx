@@ -14,8 +14,26 @@ export const AtelierTrustBar: React.FC = () => (
       {TRUST_ITEMS.map(({ icon: Icon, title, subtitle }) => (
         <div key={title} className="atelier-bar-item card-3d-light">
           <div style={{ minWidth: 0 }}>
-            <strong style={{ display: 'block', fontSize: '0.94rem', color: 'var(--verde-bosque)', lineHeight: 1.25 }}>{title}</strong>
-            <span style={{ fontSize: '0.78rem', color: 'var(--texto-suave)', display: 'block', marginTop: '0.18rem' }}>{subtitle}</span>
+            <strong
+              style={{
+                display: 'block',
+                fontSize: '0.94rem',
+                color: 'var(--verde-bosque)',
+                lineHeight: 1.25,
+              }}
+            >
+              {title}
+            </strong>
+            <span
+              style={{
+                fontSize: '0.78rem',
+                color: 'var(--texto-suave)',
+                display: 'block',
+                marginTop: '0.18rem',
+              }}
+            >
+              {subtitle}
+            </span>
           </div>
           <span className="atelier-icon-pill" aria-hidden="true">
             <Icon size={20} strokeWidth={1.85} />

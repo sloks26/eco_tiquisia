@@ -11,7 +11,7 @@ const ProductSchema = new mongoose.Schema({
   tipoMadera: { type: String },
   imagen: { type: String },
   imagenes: [{ type: String }],
-  oferta: { type: Boolean, default: false }
+  oferta: { type: Boolean, default: false },
 });
 
 const OrderSchema = new mongoose.Schema({
@@ -21,16 +21,18 @@ const OrderSchema = new mongoose.Schema({
     nombre: String,
     telefono: String,
     email: String,
-    direccion: String
+    direccion: String,
   },
-  productos: [{
-    id: String,
-    cantidad: Number,
-    precioUnitario: Number
-  }],
+  productos: [
+    {
+      id: String,
+      cantidad: Number,
+      precioUnitario: Number,
+    },
+  ],
   total: { type: Number, required: true },
   estado: { type: String, default: 'Pendiente de confirmación' },
-  comprobanteUrl: { type: String }
+  comprobanteUrl: { type: String },
 });
 
 const SiteConfigSchema = new mongoose.Schema({
@@ -52,12 +54,12 @@ const ReviewSchema = new mongoose.Schema({
   calificacion: { type: Number, required: true, min: 1, max: 5 },
   comentario: { type: String, required: true },
   estado: { type: String, default: 'Pendiente' }, // Pendiente, Aprobada, Rechazada
-  fecha: { type: Date, default: Date.now }
+  fecha: { type: Date, default: Date.now },
 });
 
 const CategorySchema = new mongoose.Schema({
   nombre: { type: String, required: true, unique: true },
-  orden: { type: Number, default: 0 }
+  orden: { type: Number, default: 0 },
 });
 
 export const ProductModel = mongoose.model('Product', ProductSchema);

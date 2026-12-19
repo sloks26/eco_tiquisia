@@ -64,7 +64,7 @@ router.post('/:id/media', authMiddleware, uploadProducto.array('media', 4), asyn
   try {
     const files = (req.files || []) as Express.Multer.File[];
     let existingImages: any[] = [];
-    
+
     if (req.body.existingImages) {
       try {
         existingImages = JSON.parse(req.body.existingImages);
@@ -75,7 +75,7 @@ router.post('/:id/media', authMiddleware, uploadProducto.array('media', 4), asyn
 
     const finalUrls: string[] = [];
     let fileIndex = 0;
-    
+
     for (let i = 0; i < 4; i++) {
       if (existingImages[i]) {
         finalUrls.push(existingImages[i]);
