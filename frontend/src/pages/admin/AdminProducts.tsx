@@ -1,5 +1,34 @@
 import React, { useState, useEffect } from 'react';
 import { formatPrice } from '../../utils';
+import { useObjectUrl } from '../../hooks/useObjectUrl';
+import { authFetch } from '../../services/apiClient';
+
+const SlotPreviewImage: React.FC<{
+  file: File | null;
+  existingUrl: string | null;
+  index: number;
+}> = ({ file, existingUrl, index }) => {
+  const objectUrl = useObjectUrl(file);
+  if (objectUrl) {
+    return (
+      <img
+        src={objectUrl}
+        alt={`Preview ${index}`}
+        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+      />
+    );
+  }
+  if (existingUrl) {
+    return (
+      <img
+        src={existingUrl}
+        alt={`Actual ${index}`}
+        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+      />
+    );
+  }
+  return <span style={{ fontSize: '1.5rem', color: 'var(--verde-salvia)' }}>+</span>;
+};
 
 interface AdminProductsProps {
   productos: any[];
@@ -55,10 +84,9 @@ const AdminProducts: React.FC<AdminProductsProps> = ({
     if (!newCategoryName.trim()) return;
 
     try {
-      const token = localStorage.getItem('adminToken');
-      const res = await fetch('/api/categorias', {
+      const res = await authFetch('/api/categorias', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nombre: newCategoryName.trim() }),
       });
 
@@ -85,10 +113,8 @@ const AdminProducts: React.FC<AdminProductsProps> = ({
       return;
 
     try {
-      const token = localStorage.getItem('adminToken');
-      const res = await fetch(`/api/categorias/${id}`, {
+      const res = await authFetch(`/api/categorias/${id}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
       });
 
       const data = await res.json();
@@ -397,23 +423,7 @@ const AdminProducts: React.FC<AdminProductsProps> = ({
                           cursor: 'pointer',
                         }}
                       >
-                        {file ? (
-                          <img
-                            src={URL.createObjectURL(file)}
-                            alt={`Preview ${index}`}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                          />
-                        ) : existingUrl ? (
-                          <img
-                            src={existingUrl}
-                            alt={`Actual ${index}`}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                          />
-                        ) : (
-                          <span style={{ fontSize: '1.5rem', color: 'var(--verde-salvia)' }}>
-                            +
-                          </span>
-                        )}
+                        <SlotPreviewImage file={file} existingUrl={existingUrl} index={index} />
                       </div>
                       {(file || existingUrl) && (
                         <button

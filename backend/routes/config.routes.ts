@@ -1,17 +1,13 @@
 import express from 'express';
-import { SiteConfigModel, OrderModel } from '../models';
+import { SiteConfigModel } from '../models';
 import { authMiddleware } from '../middlewares/auth';
-import { upload } from '../config/multerConfig';
+import { upload, uploadNosotros } from '../config/multerConfig';
 import { uploadLimiter } from '../middlewares/rateLimiters';
 import { validateBody } from '../middlewares/validate';
 import { updateSettingsSchema } from '../validators/schemas';
-import {
-  INITIAL_ORDER_STATUS,
-  OrderStatus,
-  REVENUE_ORDER_STATUSES,
-} from '../constants/orderStatus';
 import { validateUploadedImageFiles } from '../utils/fileValidation';
 import { logAdminAction } from '../utils/auditLog';
+import { getDashboardMetrics } from '../services/metrics.service';
 
 const router = express.Router();
 
@@ -35,45 +31,11 @@ router.get('/', async (_req, res) => {
   }
 });
 
-// GET Métricas (Protegido - Solo admin)
+// GET Métricas (Protegido - agregación en MongoDB)
 router.get('/metricas', authMiddleware, async (_req, res) => {
   try {
-    const ordenes = await OrderModel.find({}, { total: 1, estado: 1, fecha: 1 }).lean();
-    const today = new Date().toISOString().split('T')[0];
-
-    let ingresosTotales = 0;
-    let ordenesPendientes = 0;
-    let ingresosHoy = 0;
-    const ingresosPorDia: Record<string, number> = {};
-
-    ordenes.forEach((o) => {
-      const fecha = o.fecha ? new Date(o.fecha).toISOString().split('T')[0] : today;
-      if (!ingresosPorDia[fecha]) ingresosPorDia[fecha] = 0;
-
-      if (REVENUE_ORDER_STATUSES.includes(o.estado as OrderStatus)) {
-        ingresosTotales += o.total || 0;
-        ingresosPorDia[fecha] += o.total || 0;
-        if (fecha === today) ingresosHoy += o.total || 0;
-      }
-      if (o.estado === INITIAL_ORDER_STATUS) {
-        ordenesPendientes++;
-      }
-    });
-
-    const chartData = Object.keys(ingresosPorDia)
-      .sort()
-      .map((date) => ({
-        fecha: date,
-        ingresos: ingresosPorDia[date],
-      }));
-
-    res.json({
-      ingresosTotales,
-      ingresosHoy,
-      ordenesTotales: ordenes.length,
-      ordenesPendientes,
-      chartData,
-    });
+    const metrics = await getDashboardMetrics();
+    res.json(metrics);
   } catch (_err) {
     res.status(500).json({ error: 'Error obteniendo métricas' });
   }
@@ -95,6 +57,33 @@ router.post('/hero', authMiddleware, uploadLimiter, upload.single('hero'), async
     res.status(500).json({ error: 'Error actualizando hero' });
   }
 });
+
+// POST nosotros_file (Protegido)
+router.post(
+  '/nosotros',
+  authMiddleware,
+  uploadLimiter,
+  uploadNosotros.single('nosotros'),
+  async (req, res) => {
+    if (!req.file) return res.status(400).json({ error: 'No se recibió archivo' });
+    if (!validateUploadedImageFiles([req.file])) {
+      return res.status(400).json({ error: 'El archivo no es una imagen válida.' });
+    }
+
+    try {
+      const fileUrl = `/uploads/${req.file.filename}`;
+      await SiteConfigModel.findOneAndUpdate(
+        {},
+        { $set: { nosotros_file: fileUrl } },
+        { upsert: true }
+      );
+      await logAdminAction(req, 'config_nosotros_update', 'site', { fileUrl });
+      res.json({ success: true, fileUrl });
+    } catch (_err) {
+      res.status(500).json({ error: 'Error actualizando imagen Sobre Nosotros' });
+    }
+  }
+);
 
 // PUT settings (Protegido)
 router.put('/settings', authMiddleware, validateBody(updateSettingsSchema), async (req, res) => {

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { formatPrice } from '../../utils';
+import { useIsMobile } from '../../hooks/useIsMobile';
+import { authFetch } from '../../services/apiClient';
 
 const ReceiptPreview: React.FC<{ orderId: string; size: number; label?: string }> = ({
   orderId,
@@ -13,9 +15,7 @@ const ReceiptPreview: React.FC<{ orderId: string; size: number; label?: string }
   useEffect(() => {
     let active = true;
     let createdUrl: string | null = null;
-    const token = localStorage.getItem('adminToken');
-    fetch(`/api/ordenes/${encodeURIComponent(orderId)}/comprobante`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    authFetch(`/api/ordenes/${encodeURIComponent(orderId)}/comprobante`, {
       cache: 'no-store',
     })
       .then((res) => {
@@ -109,7 +109,7 @@ const AdminSales: React.FC<AdminSalesProps> = ({
   deleteOrder,
   fetchData,
 }) => {
-  const isMobile = window.innerWidth <= 768;
+  const isMobile = useIsMobile();
 
   return (
     <>

@@ -60,6 +60,7 @@ const createImageUploader = (destinationDir: string, prefix: string) =>
   });
 
 export const upload = createImageUploader(UPLOADS, 'hero');
+export const uploadNosotros = createImageUploader(UPLOADS, 'nosotros');
 export const uploadAdminBg = createImageUploader(UPLOADS, 'admin_bg');
 export const uploadProducto = createImageUploader(UPLOADS, 'producto');
 export const uploadComprobante = createImageUploader(PRIVATE_COMPROBANTES, 'comprobante');

@@ -14,6 +14,7 @@ const ProductSchema = new mongoose.Schema({
   imagenes: [{ type: String }],
   oferta: { type: Boolean, default: false },
 });
+ProductSchema.index({ categoria: 1 });
 
 const OrderSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true },
@@ -42,6 +43,7 @@ const OrderSchema = new mongoose.Schema({
   comprobanteFilename: { type: String, select: false },
   receiptTokenHash: { type: String, select: false },
 });
+OrderSchema.index({ estado: 1, fecha: -1 });
 
 const SiteConfigSchema = new mongoose.Schema({
   nombre_negocio: { type: String, default: 'Eco Tiquisia' },
@@ -64,6 +66,7 @@ const ReviewSchema = new mongoose.Schema({
   estado: { type: String, enum: REVIEW_STATUSES, default: 'Pendiente' },
   fecha: { type: Date, default: Date.now },
 });
+ReviewSchema.index({ estado: 1, fecha: -1 });
 
 const CategorySchema = new mongoose.Schema({
   nombre: { type: String, required: true, unique: true },

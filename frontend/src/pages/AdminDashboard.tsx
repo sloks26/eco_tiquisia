@@ -3,21 +3,24 @@ import AdminSales from './admin/AdminSales';
 import AdminProducts from './admin/AdminProducts';
 import AdminConfig from './admin/AdminConfig';
 import AdminReviews from './admin/AdminReviews';
+import { useIsMobile } from '../hooks/useIsMobile';
+import {
+  ApiError,
+  authFetch,
+  authFetchJson,
+  clearAdminToken,
+  getAdminToken,
+} from '../services/apiClient';
 
 const loadAdminData = async () => {
-  const token = localStorage.getItem('adminToken');
-  const headers = { Authorization: `Bearer ${token}` };
-  const [metRes, ordRes, prodRes, revRes] = await Promise.all([
-    fetch('/api/config/metricas', { headers }),
-    fetch('/api/ordenes', { headers }),
-    fetch('/api/productos'),
-    fetch('/api/reviews', { headers }),
-  ]);
   const [metricas, ordenes, productos, reviews] = await Promise.all([
-    metRes.json(),
-    ordRes.json(),
-    prodRes.json(),
-    revRes.json(),
+    authFetchJson<any>('/api/config/metricas'),
+    authFetchJson<any[]>('/api/ordenes'),
+    fetch('/api/productos').then((r) => {
+      if (!r.ok) throw new ApiError(r.status, 'Error cargando productos');
+      return r.json();
+    }),
+    authFetchJson<any[]>('/api/reviews'),
   ]);
   return { metricas, ordenes, productos, reviews };
 };
@@ -51,16 +54,31 @@ const AdminDashboard = () => {
 
   // Bot status
   const [botStatus, setBotStatus] = useState<{ status: string; qr: string } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const isMobile = useIsMobile();
+
+  const handleAuthFailure = (err: unknown) => {
+    if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+      clearAdminToken();
+      window.location.href = '/';
+      return true;
+    }
+    return false;
+  };
 
   const fetchData = async () => {
     try {
       const data = await loadAdminData();
       setMetricas(data.metricas);
-      setOrdenes(data.ordenes);
-      setProductos(data.productos);
-      setReviews(data.reviews);
+      setOrdenes(Array.isArray(data.ordenes) ? data.ordenes : []);
+      setProductos(Array.isArray(data.productos) ? data.productos : []);
+      setReviews(Array.isArray(data.reviews) ? data.reviews : []);
+      setLoadError(null);
     } catch (e) {
-      console.error(e);
+      if (!handleAuthFailure(e)) {
+        setLoadError('No se pudieron cargar los datos del panel.');
+        console.error(e);
+      }
     }
   };
 
@@ -70,51 +88,75 @@ const AdminDashboard = () => {
       .then((data) => {
         if (!active) return;
         setMetricas(data.metricas);
-        setOrdenes(data.ordenes);
-        setProductos(data.productos);
-        setReviews(data.reviews);
+        setOrdenes(Array.isArray(data.ordenes) ? data.ordenes : []);
+        setProductos(Array.isArray(data.productos) ? data.productos : []);
+        setReviews(Array.isArray(data.reviews) ? data.reviews : []);
+        setLoadError(null);
       })
-      .catch(console.error);
+      .catch((err) => {
+        if (!active) return;
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          clearAdminToken();
+          window.location.href = '/';
+          return;
+        }
+        setLoadError('No se pudieron cargar los datos del panel.');
+        console.error(err);
+      });
 
-    // Polling del estado del bot cada 5 segundos si no está conectado
-    const interval = setInterval(() => {
-      const token = localStorage.getItem('adminToken');
-      fetch('/api/bot/status', {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: 'no-store',
-      })
-        .then((res) => res.json())
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (botStatus?.status === 'CONNECTED') return;
+
+    let active = true;
+    const pollBot = () => {
+      if (document.hidden) return;
+      authFetch('/api/bot/status', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
-          setBotStatus(data);
+          if (active && data) setBotStatus(data);
         })
-        .catch(console.error);
-    }, 5000);
+        .catch(() => {});
+    };
 
+    pollBot();
+    const interval = setInterval(pollBot, 5000);
     return () => {
       active = false;
       clearInterval(interval);
     };
-  }, []);
+  }, [botStatus?.status]);
 
   const updateOrderStatus = async (id: string, estado: string) => {
-    const token = localStorage.getItem('adminToken');
-    await fetch(`/api/ordenes/${id}/estado`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ estado }),
-    });
-    fetchData();
+    try {
+      await authFetchJson(`/api/ordenes/${id}/estado`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ estado }),
+      });
+      await fetchData();
+    } catch (err) {
+      if (!handleAuthFailure(err)) {
+        alert(err instanceof Error ? err.message : 'No se pudo actualizar el estado del pedido.');
+      }
+    }
   };
 
   const deleteOrder = async (id: string) => {
     if (!confirm('¿Seguro que deseas eliminar este pedido? Esta acción no se puede deshacer.'))
       return;
-    const token = localStorage.getItem('adminToken');
-    await fetch(`/api/ordenes/${id}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    fetchData();
+    try {
+      await authFetchJson(`/api/ordenes/${id}`, { method: 'DELETE' });
+      await fetchData();
+    } catch (err) {
+      if (!handleAuthFailure(err)) {
+        alert(err instanceof Error ? err.message : 'No se pudo eliminar el pedido.');
+      }
+    }
   };
 
   const handleProductSubmit = async (e: React.FormEvent) => {
@@ -123,23 +165,36 @@ const AdminDashboard = () => {
     const url = isEdit ? `/api/productos/${formData.id}` : `/api/productos`;
     const method = isEdit ? 'PUT' : 'POST';
 
+    const cleanedExisting = [0, 1, 2, 3]
+      .map((i) => {
+        if (imageFiles[i] !== null) return null;
+        return formData.imagenes && formData.imagenes[i]
+          ? formData.imagenes[i]
+          : i === 0 && formData.imagen
+            ? formData.imagen
+            : null;
+      })
+      .filter((src): src is string => Boolean(src));
+
+    const payload = {
+      ...formData,
+      imagenes: cleanedExisting,
+      imagen: cleanedExisting[0] || '',
+    };
+
     try {
-      const token = localStorage.getItem('adminToken');
-      const res = await fetch(url, {
+      const data = await authFetchJson<{ id?: string }>(url, {
         method,
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(formData),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
-      const data = await res.json();
       const productId = isEdit ? formData.id : data.id;
 
       const hasFiles = imageFiles.some((f) => f !== null);
-      if (hasFiles || isEdit) {
+      if (hasFiles && productId) {
         const fd = new FormData();
-
-        // Always pass the array of existing images exactly as they should be kept
         const existingImagesForBackend = [0, 1, 2, 3].map((i) => {
-          if (imageFiles[i] !== null) return null; // A new file is replacing this slot
+          if (imageFiles[i] !== null) return null;
           return formData.imagenes && formData.imagenes[i]
             ? formData.imagenes[i]
             : i === 0 && formData.imagen
@@ -148,19 +203,14 @@ const AdminDashboard = () => {
         });
 
         fd.append('existingImages', JSON.stringify(existingImagesForBackend));
-
         imageFiles.forEach((file) => {
           if (file) fd.append('media', file);
         });
 
-        // Solo enviamos si hay cambios reales en las imágenes o es nuevo con imágenes
-        if (hasFiles) {
-          await fetch(`/api/productos/${productId}/media`, {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${token}` },
-            body: fd,
-          });
-        }
+        await authFetchJson(`/api/productos/${productId}/media`, {
+          method: 'POST',
+          body: fd,
+        });
       }
 
       setFormData({
@@ -177,36 +227,31 @@ const AdminDashboard = () => {
         imagenes: [],
       });
       setImageFiles([null, null, null, null]);
-      fetchData();
+      await fetchData();
       window.dispatchEvent(new Event('productsUpdated'));
       window.dispatchEvent(
         new CustomEvent('showToast', { detail: 'Producto guardado correctamente' })
       );
     } catch (err) {
-      console.error(err);
-      alert('Error guardando producto');
+      if (!handleAuthFailure(err)) {
+        console.error(err);
+        alert(err instanceof Error ? err.message : 'Error guardando producto');
+      }
     }
   };
 
   const handleConfigSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const token = localStorage.getItem('adminToken');
     try {
       if (heroImage) {
         const fd = new FormData();
         fd.append('hero', heroImage);
-        const res = await fetch('/api/config/hero', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: fd,
-        });
-        if (!res.ok) {
-          alert('Error subiendo la imagen del hero. Intenta de nuevo.');
-          return;
-        }
+        await authFetchJson('/api/config/hero', { method: 'POST', body: fd });
       }
       if (aboutImage) {
-        alert('La subida de imagen de Nosotros requiere actualización del servidor.');
+        const fd = new FormData();
+        fd.append('nosotros', aboutImage);
+        await authFetchJson('/api/config/nosotros', { method: 'POST', body: fd });
       }
       window.dispatchEvent(
         new CustomEvent('showToast', {
@@ -216,56 +261,75 @@ const AdminDashboard = () => {
       setHeroImage(null);
       setAboutImage(null);
     } catch (err) {
-      console.error(err);
-      alert('Error guardando configuración');
+      if (!handleAuthFailure(err)) {
+        console.error(err);
+        alert(err instanceof Error ? err.message : 'Error guardando configuración');
+      }
     }
   };
 
   const deleteProduct = async (id: string) => {
     if (!confirm('¿Seguro que deseas eliminar este producto?')) return;
-    const token = localStorage.getItem('adminToken');
-    await fetch(`/api/productos/${id}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    fetchData();
+    try {
+      await authFetchJson(`/api/productos/${id}`, { method: 'DELETE' });
+      await fetchData();
+      window.dispatchEvent(new Event('productsUpdated'));
+    } catch (err) {
+      if (!handleAuthFailure(err)) {
+        alert(err instanceof Error ? err.message : 'Error eliminando producto');
+      }
+    }
   };
 
   const updateReviewStatus = async (id: string, estado: string) => {
-    const token = localStorage.getItem('adminToken');
-    await fetch(`/api/reviews/${id}/estado`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ estado }),
-    });
-    fetchData();
+    try {
+      await authFetchJson(`/api/reviews/${id}/estado`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ estado }),
+      });
+      await fetchData();
+    } catch (err) {
+      if (!handleAuthFailure(err)) {
+        alert(err instanceof Error ? err.message : 'Error actualizando reseña');
+      }
+    }
   };
 
   const deleteReview = async (id: string) => {
     if (!confirm('¿Seguro que deseas eliminar esta reseña permanentemente?')) return;
-    const token = localStorage.getItem('adminToken');
-    await fetch(`/api/reviews/${id}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    fetchData();
+    try {
+      await authFetchJson(`/api/reviews/${id}`, { method: 'DELETE' });
+      await fetchData();
+    } catch (err) {
+      if (!handleAuthFailure(err)) {
+        alert(err instanceof Error ? err.message : 'Error eliminando reseña');
+      }
+    }
   };
 
   const handleLogout = async () => {
-    const token = localStorage.getItem('adminToken');
-    if (token) {
+    if (getAdminToken()) {
       try {
-        await fetch('/api/auth/logout', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        await authFetch('/api/auth/logout', { method: 'POST' });
       } catch {
         // continuar limpieza local incluso si la red falla
       }
     }
-    localStorage.removeItem('adminToken');
+    clearAdminToken();
     window.location.href = '/';
   };
+
+  if (loadError) {
+    return (
+      <div style={{ padding: '2rem', textAlign: 'center' }}>
+        <p style={{ marginBottom: '1rem' }}>{loadError}</p>
+        <button type="button" className="btn-primary" onClick={() => void fetchData()}>
+          Reintentar
+        </button>
+      </div>
+    );
+  }
 
   if (!metricas)
     return <div style={{ padding: '2rem', textAlign: 'center' }}>Cargando consola de mando...</div>;
@@ -274,8 +338,6 @@ const AdminDashboard = () => {
     metricas.chartData && metricas.chartData.length > 0
       ? metricas.chartData
       : [{ fecha: new Date().toISOString().split('T')[0], ingresos: 0 }];
-
-  const isMobile = window.innerWidth <= 768;
 
   return (
     <div
