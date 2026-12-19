@@ -78,6 +78,52 @@
   border-block-end: 3px solid var(--dorado-laton);
 }
 
+.laser-feature-section {
+  background: linear-gradient(180deg, #0b1610 0%, #102016 100%);
+  color: var(--crema-natural);
+  padding-block: clamp(3.5rem, 6.5vw, 5.75rem);
+  border-bottom: 1px solid rgba(220, 201, 166, 0.14);
+}
+
+.laser-feature-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.32fr);
+  gap: clamp(2rem, 4.5vw, 4.5rem);
+  align-items: center;
+}
+
+.laser-steps-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 1.75rem;
+  border-top: 1px solid rgba(220, 201, 166, 0.18);
+}
+
+.laser-step-row {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  gap: 0.75rem 1.25rem;
+  align-items: baseline;
+  padding-block: 0.95rem;
+  border-bottom: 1px solid rgba(220, 201, 166, 0.14);
+}
+
+.laser-step-label {
+  color: var(--dorado-laton);
+  font-weight: 700;
+  font-size: 0.76rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.laser-step-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: rgba(244, 241, 234, 0.82);
+  line-height: 1.5;
+}
+
 .bespoke-section {
   background-color: var(--verde-bosque-oscuro);
   color: var(--crema-natural);
@@ -86,13 +132,64 @@
 
 .bespoke-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.95fr);
   gap: clamp(2rem, 4vw, 4rem);
-  align-items: start;
+  align-items: end;
 }
 
 .bespoke-builder-card {
   padding: clamp(1.35rem, 3vw, 2.25rem);
+}
+
+.btn-atelier-sand {
+  width: 100%;
+  background: linear-gradient(180deg, #e7d6b5 0%, #d4be96 100%);
+  color: var(--verde-bosque-oscuro);
+  padding: 0.9rem 1.75rem;
+  border: 1px solid rgba(255, 248, 232, 0.55);
+  border-radius: 9999px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow:
+    0 12px 26px -8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -2px 0 rgba(120, 92, 46, 0.25);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  text-align: center;
+  min-block-size: 48px;
+  transition:
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.2s ease;
+}
+
+.btn-atelier-sand:hover {
+  filter: brightness(1.05);
+  transform: translate3d(0, -2px, 0);
+}
+
+.bespoke-gallery-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.bespoke-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.bespoke-gallery-tile {
+  border-radius: 10px;
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+  border: 1px solid rgba(220, 201, 166, 0.26);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28);
 }
 
 .bespoke-option-grid {
@@ -165,8 +262,22 @@
   .atelier-bar-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .laser-feature-grid,
   .bespoke-grid {
     grid-template-columns: 1fr;
+  }
+  .bespoke-grid {
+    align-items: start;
+  }
+}
+
+@media (max-width: 560px) {
+  .laser-step-row {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+  .bespoke-gallery-grid {
+    gap: 0.6rem;
   }
 }
 
