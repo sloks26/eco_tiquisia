@@ -3,7 +3,15 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 import ProductQuickViewModal from '../components/ProductQuickViewModal';
-import { Product, fetchCachedJson, getCachedJson, sortProductsForShowcase } from '../utils';
+import {
+  Product,
+  countProductsByCategory,
+  fetchCachedJson,
+  filterProducts,
+  getCachedJson,
+  sortProductsForShowcase,
+} from '../utils';
+import { useCategories } from '../hooks/useCategories';
 
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
 
@@ -11,10 +19,7 @@ const Catalog = () => {
   const [productos, setProductos] = useState<Product[]>(
     () => getCachedJson<Product[]>('/api/productos') || []
   );
-  const [categoriasApi, setCategoriasApi] = useState<string[]>(() => {
-    const cached = getCachedJson<any[]>('/api/categorias');
-    return Array.isArray(cached) ? cached.map((c: any) => c.nombre) : [];
-  });
+  const categoriasApi = useCategories();
   const [loading, setLoading] = useState(() => !getCachedJson<Product[]>('/api/productos'));
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
@@ -30,13 +35,9 @@ const Catalog = () => {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      fetchCachedJson<Product[]>('/api/productos', []),
-      fetchCachedJson<any[]>('/api/categorias', []),
-    ]).then(([prodData, catData]) => {
+    fetchCachedJson<Product[]>('/api/productos', []).then((prodData) => {
       if (!active) return;
       setProductos(Array.isArray(prodData) ? prodData : []);
-      setCategoriasApi(Array.isArray(catData) ? catData.map((c: any) => c.nombre) : []);
       setLoading(false);
     });
     return () => {
@@ -55,13 +56,7 @@ const Catalog = () => {
     return Array.from(new Set(productos.map((p) => p.categoria))).filter(Boolean);
   }, [categoriasApi, productos]);
 
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const p of productos) {
-      counts[p.categoria] = (counts[p.categoria] || 0) + 1;
-    }
-    return counts;
-  }, [productos]);
+  const categoryCounts = useMemo(() => countProductsByCategory(productos), [productos]);
 
   const handleSelectCategory = (cat: string | null) => {
     if (!cat) {
@@ -72,18 +67,7 @@ const Catalog = () => {
   };
 
   const productosFiltrados = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const base = sortProductsForShowcase(productos).filter((p) => {
-      const matchCat = !selectedCategory || p.categoria === selectedCategory;
-      if (!matchCat) return false;
-      if (!q) return true;
-      return (
-        p.nombre.toLowerCase().includes(q) ||
-        p.categoria.toLowerCase().includes(q) ||
-        (p.tipoMadera || '').toLowerCase().includes(q) ||
-        (p.descripcion || '').toLowerCase().includes(q)
-      );
-    });
+    const base = filterProducts(sortProductsForShowcase(productos), selectedCategory, searchQuery);
 
     if (sortBy === 'price-asc') {
       return [...base].sort((a, b) => parseFloat(a.precio) - parseFloat(b.precio));

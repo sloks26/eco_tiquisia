@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { X, ShoppingBag, MessageCircle, ArrowRight, Minus, Plus } from 'lucide-react';
 import { Product, addProductToCart, formatPrice, getProductImages, getWhatsAppUrl } from '../utils';
 import { OptimizedPicture } from './common/OptimizedPicture';
+import { useDialogBackdropClose } from '../hooks/useDialogBackdropClose';
 
 interface ProductQuickViewModalProps {
   product: Product | null;
@@ -16,7 +17,6 @@ const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({ product, 
     product ? getProductImages(product)[0] || '' : ''
   );
   const [cantidad, setCantidad] = useState(1);
-  const pressedOutsideRef = useRef(false);
 
   const currentProductId = product?.id ?? null;
   if (currentProductId !== trackedProductId) {
@@ -45,17 +45,7 @@ const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({ product, 
     onClose();
   };
 
-  const isOutside = (e: React.PointerEvent<HTMLDialogElement>) => {
-    const dialog = dialogRef.current;
-    if (!dialog) return false;
-    const rect = dialog.getBoundingClientRect();
-    return (
-      e.clientX < rect.left ||
-      e.clientX > rect.right ||
-      e.clientY < rect.top ||
-      e.clientY > rect.bottom
-    );
-  };
+  const dialogHandlers = useDialogBackdropClose(dialogRef, handleClose);
 
   if (!product) {
     return <dialog ref={dialogRef} className="app-dialog" aria-hidden="true" />;
@@ -70,19 +60,7 @@ const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({ product, 
       ref={dialogRef}
       className="app-dialog"
       aria-labelledby="quickview-title"
-      onCancel={(e) => {
-        e.preventDefault();
-        handleClose();
-      }}
-      onPointerDown={(e) => {
-        pressedOutsideRef.current = isOutside(e);
-      }}
-      onPointerUp={(e) => {
-        if (pressedOutsideRef.current && isOutside(e)) {
-          handleClose();
-        }
-        pressedOutsideRef.current = false;
-      }}
+      {...dialogHandlers}
     >
       <div
         style={{

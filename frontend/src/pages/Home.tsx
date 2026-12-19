@@ -1,7 +1,9 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   Product,
+  countProductsByCategory,
   fetchCachedJson,
+  filterProducts,
   getCachedJson,
   getProductImages,
   sortProductsForShowcase,
@@ -84,28 +86,12 @@ const Home = () => {
     return selected;
   }, [orderedProducts]);
 
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const p of productos) {
-      counts[p.categoria] = (counts[p.categoria] || 0) + 1;
-    }
-    return counts;
-  }, [productos]);
+  const categoryCounts = useMemo(() => countProductsByCategory(productos), [productos]);
 
-  const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return orderedProducts.filter((p) => {
-      const matchCat = selectedCategory === 'Todas' || p.categoria === selectedCategory;
-      if (!matchCat) return false;
-      if (!q) return true;
-      return (
-        p.nombre.toLowerCase().includes(q) ||
-        p.categoria.toLowerCase().includes(q) ||
-        (p.tipoMadera || '').toLowerCase().includes(q) ||
-        (p.descripcion || '').toLowerCase().includes(q)
-      );
-    });
-  }, [orderedProducts, selectedCategory, searchQuery]);
+  const filteredProducts = useMemo(
+    () => filterProducts(orderedProducts, selectedCategory, searchQuery),
+    [orderedProducts, selectedCategory, searchQuery]
+  );
 
   const visibleProducts = showAllInHome ? filteredProducts : filteredProducts.slice(0, 8);
 

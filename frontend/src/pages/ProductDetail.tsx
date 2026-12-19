@@ -25,6 +25,7 @@ import {
   getWhatsAppUrl,
 } from '../utils';
 import { OptimizedPicture } from '../components/common/OptimizedPicture';
+import { useIsMobile } from '../hooks/useIsMobile';
 
 const findCachedProductState = (id?: string) => {
   const cachedAll = getCachedJson<Product[]>('/api/productos');
@@ -45,7 +46,7 @@ const ProductDetail = () => {
   const [relatedProducts, setRelatedProducts] = useState<Product[]>(initialState.related);
   const [loading, setLoading] = useState(!initialState.cachedMatch);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+  const isMobile = useIsMobile();
   const [cantidad, setCantidad] = useState(1);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
@@ -62,12 +63,6 @@ const ProductDetail = () => {
     setLightboxOpen(false);
     setQuickViewProduct(null);
   }
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth <= 768);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -263,16 +258,30 @@ const ProductDetail = () => {
               <span>Ampliar</span>
             </button>
 
-            {images.length > 1 && (
-              <>
+            {images.length > 1 &&
+              [
+                {
+                  label: 'Fotografía anterior',
+                  side: 'left' as const,
+                  onClick: prevImage,
+                  Icon: ChevronLeft,
+                },
+                {
+                  label: 'Siguiente fotografía',
+                  side: 'right' as const,
+                  onClick: nextImage,
+                  Icon: ChevronRight,
+                },
+              ].map(({ label, side, onClick, Icon }) => (
                 <button
+                  key={side}
                   type="button"
-                  onClick={prevImage}
-                  aria-label="Fotografía anterior"
+                  onClick={onClick}
+                  aria-label={label}
                   style={{
                     position: 'absolute',
                     top: '50%',
-                    left: '0.75rem',
+                    [side]: '0.75rem',
                     transform: 'translateY(-50%)',
                     width: '40px',
                     height: '40px',
@@ -286,33 +295,9 @@ const ProductDetail = () => {
                     justifyContent: 'center',
                   }}
                 >
-                  <ChevronLeft size={18} />
+                  <Icon size={18} />
                 </button>
-                <button
-                  type="button"
-                  onClick={nextImage}
-                  aria-label="Siguiente fotografía"
-                  style={{
-                    position: 'absolute',
-                    top: '50%',
-                    right: '0.75rem',
-                    transform: 'translateY(-50%)',
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '999px',
-                    border: '1px solid var(--borde-suave)',
-                    backgroundColor: 'rgba(255,255,255,0.9)',
-                    color: 'var(--verde-bosque)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <ChevronRight size={18} />
-                </button>
-              </>
-            )}
+              ))}
           </div>
 
           {images.length > 1 && (

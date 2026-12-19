@@ -70,6 +70,33 @@ export const sortProductsForShowcase = <T extends { id: string }>(items: T[]): T
   return [...studioItems, ...legacyItems];
 };
 
+export const countProductsByCategory = (items: Product[]): Record<string, number> => {
+  const counts: Record<string, number> = {};
+  for (const p of items) {
+    counts[p.categoria] = (counts[p.categoria] || 0) + 1;
+  }
+  return counts;
+};
+
+export const filterProducts = (
+  items: Product[],
+  selectedCategory: string | null,
+  searchQuery: string
+): Product[] => {
+  const q = searchQuery.trim().toLowerCase();
+  const filterByCategory = Boolean(selectedCategory && selectedCategory !== 'Todas');
+  return items.filter((p) => {
+    if (filterByCategory && p.categoria !== selectedCategory) return false;
+    if (!q) return true;
+    return (
+      p.nombre.toLowerCase().includes(q) ||
+      p.categoria.toLowerCase().includes(q) ||
+      (p.tipoMadera || '').toLowerCase().includes(q) ||
+      (p.descripcion || '').toLowerCase().includes(q)
+    );
+  });
+};
+
 const apiCache = new Map<string, { data: unknown; ts: number }>();
 
 export const getCachedJson = <T>(url: string): T | null => {
