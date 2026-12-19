@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import { CategoryModel, ProductModel } from '../models';
 import { authMiddleware } from '../middlewares/auth';
 import { validateBody, validateParams } from '../middlewares/validate';
@@ -24,7 +25,7 @@ router.post('/', authMiddleware, validateBody(createCategorySchema), async (req,
     const { nombre, orden } = req.body as { nombre: string; orden?: number };
     const safePattern = `^${escapeRegex(nombre)}$`;
     const existing = await CategoryModel.findOne({
-      nombre: { $regex: safePattern, $options: 'i' },
+      nombre: mongoose.trusted({ $regex: safePattern, $options: 'i' }),
     });
     if (existing) {
       return res.status(400).json({ error: 'La categoría ya existe' });

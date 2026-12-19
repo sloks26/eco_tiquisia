@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import path from 'path';
 import express from 'express';
+import mongoose from 'mongoose';
 import { OrderModel, ProductModel } from '../models';
 import { authMiddleware } from '../middlewares/auth';
 import { PRIVATE_COMPROBANTES, uploadComprobante } from '../config/multerConfig';
@@ -51,7 +52,9 @@ router.post('/', orderCreateLimiter, validateBody(createOrderSchema), async (req
     };
 
     const uniqueIds = Array.from(new Set(productos.map((p) => p.id)));
-    const dbProducts = await ProductModel.find({ id: { $in: uniqueIds } }).lean();
+    const dbProducts = await ProductModel.find({
+      id: mongoose.trusted({ $in: uniqueIds }),
+    }).lean();
     const productMap = new Map(dbProducts.map((p) => [p.id, p]));
 
     let serverTotal = 0;
