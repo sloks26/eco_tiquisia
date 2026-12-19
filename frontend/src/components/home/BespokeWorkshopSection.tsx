@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { getWhatsAppUrl } from '../../utils';
 import { OptimizedPicture } from '../common/OptimizedPicture';
@@ -46,6 +46,31 @@ export const BespokeWorkshopSection: React.FC = () => {
   const [bespokeEngraving, setBespokeEngraving] = useState(BESPOKE_ENGRAVINGS[1]);
   const [bespokeQty, setBespokeQty] = useState(BESPOKE_QUANTITIES[1]);
   const [bespokeMeasure, setBespokeMeasure] = useState('');
+  const laserVideoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = laserVideoRef.current;
+    if (!video) return;
+
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      video.pause();
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      },
+      { threshold: 0.25 }
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, []);
 
   const bespokeWhatsAppUrl = useMemo(() => {
     const measuresNote = bespokeMeasure.trim()
@@ -245,6 +270,29 @@ export const BespokeWorkshopSection: React.FC = () => {
             </p>
           </div>
 
+          <figure className="bespoke-video-figure">
+            <div className="bespoke-video-frame">
+              <video
+                ref={laserVideoRef}
+                className="bespoke-video-media"
+                poster="/laser-poster.jpg"
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                width={1280}
+                height={720}
+                aria-label="Demostración de grabado láser de precisión sobre madera"
+              >
+                <source src="/laser-engraving.webm" type="video/webm" />
+                <source src="/laser-engraving.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <figcaption className="bespoke-video-caption">
+              Grabado láser de precisión — Personalización con tu logotipo, iniciales o dedicatoria.
+            </figcaption>
+          </figure>
+
           <div
             style={{
               display: 'grid',
@@ -258,7 +306,7 @@ export const BespokeWorkshopSection: React.FC = () => {
                 style={{
                   borderRadius: '6px',
                   overflow: 'hidden',
-                  aspectRatio: '3 / 4',
+                  aspectRatio: '4 / 5',
                   border: '1px solid rgba(220, 201, 166, 0.25)',
                 }}
               >
