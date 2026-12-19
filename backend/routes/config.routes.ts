@@ -2,20 +2,27 @@ import express from 'express';
 import { SiteConfigModel, OrderModel } from '../models';
 import { authMiddleware } from '../middlewares/auth';
 import { upload } from '../config/multerConfig';
+import { uploadLimiter } from '../middlewares/rateLimiters';
+import { validateBody } from '../middlewares/validate';
+import { updateSettingsSchema } from '../validators/schemas';
+import {
+  INITIAL_ORDER_STATUS,
+  OrderStatus,
+  REVENUE_ORDER_STATUSES,
+} from '../constants/orderStatus';
+import { validateUploadedImageFiles } from '../utils/fileValidation';
+import { logAdminAction } from '../utils/auditLog';
 
 const router = express.Router();
 
 // GET público (para renderizar frontend)
-router.get('/', async (req, res) => {
+router.get('/', async (_req, res) => {
   try {
     const config = await SiteConfigModel.findOne({});
-    // Fallback hero image if not set or config missing
     const fallbackHero = '/uploads/hero.png';
     if (!config) {
       return res.json({ hero_file: fallbackHero });
     }
-    // IMPORTANTE: Recortar la respuesta (Práctica #17). NO enviar passwords ni datos sensibles.
-    // Solo enviamos datos necesarios para el frontend público.
     res.json({
       nombre_negocio: config.nombre_negocio,
       hero_file: config.hero_file || fallbackHero,
@@ -29,9 +36,9 @@ router.get('/', async (req, res) => {
 });
 
 // GET Métricas (Protegido - Solo admin)
-router.get('/metricas', authMiddleware, async (req, res) => {
+router.get('/metricas', authMiddleware, async (_req, res) => {
   try {
-    const ordenes = await OrderModel.find({});
+    const ordenes = await OrderModel.find({}, { total: 1, estado: 1, fecha: 1 }).lean();
     const today = new Date().toISOString().split('T')[0];
 
     let ingresosTotales = 0;
@@ -39,16 +46,16 @@ router.get('/metricas', authMiddleware, async (req, res) => {
     let ingresosHoy = 0;
     const ingresosPorDia: Record<string, number> = {};
 
-    ordenes.forEach((o: any) => {
+    ordenes.forEach((o) => {
       const fecha = o.fecha ? new Date(o.fecha).toISOString().split('T')[0] : today;
       if (!ingresosPorDia[fecha]) ingresosPorDia[fecha] = 0;
 
-      if (['Confirmado', 'Enviado', 'Completado'].includes(o.estado)) {
+      if (REVENUE_ORDER_STATUSES.includes(o.estado as OrderStatus)) {
         ingresosTotales += o.total || 0;
         ingresosPorDia[fecha] += o.total || 0;
         if (fecha === today) ingresosHoy += o.total || 0;
       }
-      if (o.estado === 'Pendiente de confirmación') {
+      if (o.estado === INITIAL_ORDER_STATUS) {
         ordenesPendientes++;
       }
     });
@@ -73,11 +80,16 @@ router.get('/metricas', authMiddleware, async (req, res) => {
 });
 
 // POST hero_file (Protegido)
-router.post('/hero', authMiddleware, upload.single('hero'), async (req, res) => {
+router.post('/hero', authMiddleware, uploadLimiter, upload.single('hero'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No se recibió archivo' });
+  if (!validateUploadedImageFiles([req.file])) {
+    return res.status(400).json({ error: 'El archivo no es una imagen válida.' });
+  }
+
   try {
     const fileUrl = `/uploads/${req.file.filename}`;
-    await SiteConfigModel.findOneAndUpdate({}, { hero_file: fileUrl }, { upsert: true });
+    await SiteConfigModel.findOneAndUpdate({}, { $set: { hero_file: fileUrl } }, { upsert: true });
+    await logAdminAction(req, 'config_hero_update', 'site', { fileUrl });
     res.json({ success: true, fileUrl });
   } catch (_err) {
     res.status(500).json({ error: 'Error actualizando hero' });
@@ -85,14 +97,15 @@ router.post('/hero', authMiddleware, upload.single('hero'), async (req, res) => 
 });
 
 // PUT settings (Protegido)
-router.put('/settings', authMiddleware, async (req, res) => {
+router.put('/settings', authMiddleware, validateBody(updateSettingsSchema), async (req, res) => {
   try {
-    const updateData: any = {};
-    if (req.body.nombre) updateData.nombre_negocio = req.body.nombre;
-    if (req.body.horarios) updateData.horarios = req.body.horarios;
-    if (req.body.textos) updateData.textos = req.body.textos;
+    const updateData: Record<string, unknown> = {};
+    if (req.body.nombre !== undefined) updateData.nombre_negocio = req.body.nombre;
+    if (req.body.horarios !== undefined) updateData.horarios = req.body.horarios;
+    if (req.body.textos !== undefined) updateData.textos = req.body.textos;
 
-    await SiteConfigModel.findOneAndUpdate({}, updateData, { upsert: true });
+    await SiteConfigModel.findOneAndUpdate({}, { $set: updateData }, { upsert: true });
+    await logAdminAction(req, 'config_settings_update', 'site');
     res.json({ success: true });
   } catch (_err) {
     res.status(500).json({ error: 'Error actualizando configuración' });

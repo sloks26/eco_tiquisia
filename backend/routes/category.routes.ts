@@ -1,11 +1,15 @@
 import express from 'express';
 import { CategoryModel, ProductModel } from '../models';
 import { authMiddleware } from '../middlewares/auth';
+import { validateBody, validateParams } from '../middlewares/validate';
+import { createCategorySchema, mongoIdParamSchema } from '../validators/schemas';
+import { escapeRegex } from '../utils/escapeRegex';
+import { logAdminAction } from '../utils/auditLog';
 
 const router = express.Router();
 
 // Obtener todas las categorías (Público)
-router.get('/', async (req, res) => {
+router.get('/', async (_req, res) => {
   try {
     const categorias = await CategoryModel.find().sort({ orden: 1, nombre: 1 });
     res.json(categorias);
@@ -15,36 +19,35 @@ router.get('/', async (req, res) => {
 });
 
 // Crear una nueva categoría (Privado)
-router.post('/', authMiddleware, async (req, res) => {
+router.post('/', authMiddleware, validateBody(createCategorySchema), async (req, res) => {
   try {
-    const { nombre } = req.body;
-    if (!nombre) {
-      return res.status(400).json({ error: 'El nombre es requerido' });
-    }
-
-    // Check if exists
-    const existing = await CategoryModel.findOne({ nombre: new RegExp(`^${nombre}$`, 'i') });
+    const { nombre, orden } = req.body as { nombre: string; orden?: number };
+    const safePattern = `^${escapeRegex(nombre)}$`;
+    const existing = await CategoryModel.findOne({
+      nombre: { $regex: safePattern, $options: 'i' },
+    });
     if (existing) {
       return res.status(400).json({ error: 'La categoría ya existe' });
     }
 
-    const newCategory = new CategoryModel({ nombre });
+    const newCategory = new CategoryModel({ nombre, ...(orden !== undefined ? { orden } : {}) });
     await newCategory.save();
-    res.json(newCategory);
+    await logAdminAction(req, 'category_create', String(newCategory._id), { nombre });
+    res.status(201).json(newCategory);
   } catch (_error) {
     res.status(500).json({ error: 'Error al crear la categoría' });
   }
 });
 
 // Eliminar una categoría (Privado)
-router.delete('/:id', authMiddleware, async (req, res) => {
+router.delete('/:id', authMiddleware, validateParams(mongoIdParamSchema), async (req, res) => {
   try {
-    const category = await CategoryModel.findById(req.params.id);
+    const id = String(req.params.id);
+    const category = await CategoryModel.findById(id);
     if (!category) {
       return res.status(404).json({ error: 'Categoría no encontrada' });
     }
 
-    // Check if products use this category
     const productsInUse = await ProductModel.countDocuments({ categoria: category.nombre });
     if (productsInUse > 0) {
       return res.status(400).json({
@@ -52,7 +55,8 @@ router.delete('/:id', authMiddleware, async (req, res) => {
       });
     }
 
-    await CategoryModel.findByIdAndDelete(req.params.id);
+    await CategoryModel.findByIdAndDelete(id);
+    await logAdminAction(req, 'category_delete', id, { nombre: category.nombre });
     res.json({ success: true, message: 'Categoría eliminada' });
   } catch (_error) {
     res.status(500).json({ error: 'Error al eliminar la categoría' });

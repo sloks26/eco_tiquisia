@@ -60,9 +60,13 @@ waclient.on('message', async (_msg: any) => {
 
 export const notifyAdminNewOrder = async (
   order: any,
-  adminPhone: string = process.env.ADMIN_PHONE || '50688888888'
+  adminPhone: string | undefined = process.env.ADMIN_PHONE
 ) => {
   try {
+    if (!adminPhone) {
+      console.log('ADMIN_PHONE no configurado. Notificación de orden omitida.');
+      return;
+    }
     if (botState.status !== 'CONNECTED' || !botState.client) {
       console.log('Bot no conectado. No se pudo enviar notificación de orden.');
       return;

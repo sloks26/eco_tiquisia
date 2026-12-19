@@ -1,6 +1,81 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { formatPrice } from '../../utils';
+
+const ReceiptPreview: React.FC<{ orderId: string; size: number; label?: string }> = ({
+  orderId,
+  size,
+  label,
+}) => {
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let createdUrl: string | null = null;
+    const token = localStorage.getItem('adminToken');
+    fetch(`/api/ordenes/${encodeURIComponent(orderId)}/comprobante`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      cache: 'no-store',
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.blob();
+      })
+      .then((blob) => {
+        if (!active) return;
+        createdUrl = URL.createObjectURL(blob);
+        setBlobUrl(createdUrl);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+
+    return () => {
+      active = false;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
+    };
+  }, [orderId]);
+
+  if (failed) {
+    return <span style={{ color: 'var(--verde-salvia)', fontSize: '0.78rem' }}>No disponible</span>;
+  }
+
+  if (!blobUrl) {
+    return <span style={{ color: 'var(--verde-salvia)', fontSize: '0.78rem' }}>Cargando…</span>;
+  }
+
+  return (
+    <a
+      href={blobUrl}
+      target="_blank"
+      rel="noreferrer"
+      title="Ver Recibo Completo"
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '0.3rem',
+        color: 'var(--verde-bosque)',
+        fontSize: '0.8rem',
+        textDecoration: 'none',
+      }}
+    >
+      <img
+        src={blobUrl}
+        alt="Recibo"
+        style={{
+          width: `${size}px`,
+          height: `${size}px`,
+          objectFit: 'cover',
+          borderRadius: '4px',
+          border: '1px solid var(--beige-arena)',
+          boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+        }}
+      />
+      {label && <span>{label}</span>}
+    </a>
+  );
+};
 
 interface AdminSalesProps {
   metricas: any;
@@ -299,32 +374,7 @@ const AdminSales: React.FC<AdminSalesProps> = ({
                         {formatPrice(o.total)}
                       </span>
                       {o.comprobanteUrl ? (
-                        <a
-                          href={o.comprobanteUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.3rem',
-                            color: 'var(--verde-bosque)',
-                            fontSize: '0.8rem',
-                            textDecoration: 'none',
-                          }}
-                        >
-                          <img
-                            src={o.comprobanteUrl}
-                            alt="Recibo"
-                            style={{
-                              width: '35px',
-                              height: '35px',
-                              objectFit: 'cover',
-                              borderRadius: '4px',
-                              border: '1px solid var(--beige-arena)',
-                            }}
-                          />
-                          Ver recibo
-                        </a>
+                        <ReceiptPreview orderId={o.id} size={35} label="Ver recibo" />
                       ) : (
                         <span style={{ color: 'var(--verde-salvia)', fontSize: '0.8rem' }}>
                           Sin comprobante
@@ -409,25 +459,7 @@ const AdminSales: React.FC<AdminSalesProps> = ({
                       </td>
                       <td style={{ padding: '1rem' }}>
                         {o.comprobanteUrl ? (
-                          <a
-                            href={o.comprobanteUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            title="Ver Recibo Completo"
-                          >
-                            <img
-                              src={o.comprobanteUrl}
-                              alt="Recibo"
-                              style={{
-                                width: '45px',
-                                height: '45px',
-                                objectFit: 'cover',
-                                borderRadius: '4px',
-                                border: '1px solid var(--beige-arena)',
-                                boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                              }}
-                            />
-                          </a>
+                          <ReceiptPreview orderId={o.id} size={45} />
                         ) : (
                           <span style={{ color: 'var(--verde-salvia)' }}>Sin Comprobante</span>
                         )}

@@ -1,9 +1,21 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { env } from '../config/env';
+import { RevokedTokenModel } from '../models';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'eco_tiquisia_super_secret_key_2026';
+export interface TokenPayload {
+  id: string;
+  email: string;
+  role: 'admin';
+  jti: string;
+  exp?: number;
+}
 
-export const authMiddleware = (req: Request, res: Response, next: NextFunction) => {
+export interface AuthenticatedRequest extends Request {
+  user?: TokenPayload;
+}
+
+export const authMiddleware = async (req: Request, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res
@@ -11,10 +23,25 @@ export const authMiddleware = (req: Request, res: Response, next: NextFunction) 
       .json({ success: false, message: 'Acceso no autorizado. Token faltante.' });
   }
 
-  const token = authHeader.split(' ')[1];
+  const token = authHeader.slice('Bearer '.length).trim();
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: 'Acceso no autorizado. Token faltante.' });
+  }
+
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    (req as any).user = decoded;
+    const decoded = jwt.verify(token, env.JWT_SECRET) as Partial<TokenPayload>;
+    if (!decoded || decoded.role !== 'admin' || !decoded.id || !decoded.jti) {
+      return res.status(403).json({ success: false, message: 'Permisos insuficientes.' });
+    }
+
+    const revoked = await RevokedTokenModel.findOne({ jti: decoded.jti }).lean();
+    if (revoked) {
+      return res.status(403).json({ success: false, message: 'Sesión cerrada o revocada.' });
+    }
+
+    (req as AuthenticatedRequest).user = decoded as TokenPayload;
     next();
   } catch (_error) {
     return res.status(403).json({ success: false, message: 'Token inválido o expirado.' });

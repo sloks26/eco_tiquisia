@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { INITIAL_ORDER_STATUS, ORDER_STATUSES, REVIEW_STATUSES } from '../constants/orderStatus';
 
 const ProductSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true },
@@ -26,13 +27,20 @@ const OrderSchema = new mongoose.Schema({
   productos: [
     {
       id: String,
+      nombre: String,
       cantidad: Number,
       precioUnitario: Number,
     },
   ],
   total: { type: Number, required: true },
-  estado: { type: String, default: 'Pendiente de confirmación' },
+  estado: {
+    type: String,
+    enum: ORDER_STATUSES,
+    default: INITIAL_ORDER_STATUS,
+  },
   comprobanteUrl: { type: String },
+  comprobanteFilename: { type: String, select: false },
+  receiptTokenHash: { type: String, select: false },
 });
 
 const SiteConfigSchema = new mongoose.Schema({
@@ -53,7 +61,7 @@ const ReviewSchema = new mongoose.Schema({
   ciudad: { type: String, default: 'Costa Rica' },
   calificacion: { type: Number, required: true, min: 1, max: 5 },
   comentario: { type: String, required: true },
-  estado: { type: String, default: 'Pendiente' }, // Pendiente, Aprobada, Rechazada
+  estado: { type: String, enum: REVIEW_STATUSES, default: 'Pendiente' },
   fecha: { type: Date, default: Date.now },
 });
 
@@ -62,9 +70,26 @@ const CategorySchema = new mongoose.Schema({
   orden: { type: Number, default: 0 },
 });
 
+const RevokedTokenSchema = new mongoose.Schema({
+  jti: { type: String, required: true, unique: true },
+  expiresAt: { type: Date, required: true },
+});
+RevokedTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+const AdminAuditLogSchema = new mongoose.Schema({
+  actorId: { type: String, required: true },
+  actorEmail: { type: String, required: true },
+  action: { type: String, required: true },
+  targetId: { type: String },
+  meta: { type: Object },
+  createdAt: { type: Date, default: Date.now },
+});
+
 export const ProductModel = mongoose.model('Product', ProductSchema);
 export const OrderModel = mongoose.model('Order', OrderSchema);
 export const SiteConfigModel = mongoose.model('SiteConfig', SiteConfigSchema);
 export const AdminUserModel = mongoose.model('AdminUser', AdminUserSchema);
 export const ReviewModel = mongoose.model('Review', ReviewSchema);
 export const CategoryModel = mongoose.model('Category', CategorySchema);
+export const RevokedTokenModel = mongoose.model('RevokedToken', RevokedTokenSchema);
+export const AdminAuditLogModel = mongoose.model('AdminAuditLog', AdminAuditLogSchema);

@@ -842,7 +842,40 @@ const Footer = ({ categorias }: { categorias: string[] }) => {
 };
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  if (!localStorage.getItem('adminToken')) {
+  const [status, setStatus] = useState<'checking' | 'ok' | 'denied'>(() =>
+    localStorage.getItem('adminToken') ? 'checking' : 'denied'
+  );
+
+  useEffect(() => {
+    const token = localStorage.getItem('adminToken');
+    if (!token) return;
+    let active = true;
+    fetch('/api/auth/me', {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    })
+      .then((res) => {
+        if (!active) return;
+        if (res.ok) {
+          setStatus('ok');
+        } else {
+          localStorage.removeItem('adminToken');
+          setStatus('denied');
+        }
+      })
+      .catch(() => {
+        if (active) setStatus('denied');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (status === 'checking') {
+    return <div style={{ padding: '3rem', textAlign: 'center' }}>Verificando sesión...</div>;
+  }
+
+  if (status === 'denied') {
     return (
       <div style={{ padding: '3rem', textAlign: 'center' }}>
         <h2>Acceso Denegado</h2>
@@ -850,6 +883,7 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
       </div>
     );
   }
+
   return <>{children}</>;
 };
 

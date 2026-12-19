@@ -251,7 +251,18 @@ const AdminDashboard = () => {
     fetchData();
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const token = localStorage.getItem('adminToken');
+    if (token) {
+      try {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch {
+        // continuar limpieza local incluso si la red falla
+      }
+    }
     localStorage.removeItem('adminToken');
     window.location.href = '/';
   };

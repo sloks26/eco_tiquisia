@@ -109,19 +109,10 @@ const Checkout = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           cliente: formData,
-          productos: cart.map((item) => {
-            const precioUnit =
-              item.cantidad >= 6 && item.precioPorMayor
-                ? parseFloat(item.precioPorMayor)
-                : parseFloat(item.precio);
-            return {
-              id: item.id,
-              nombre: item.nombre,
-              cantidad: item.cantidad,
-              precioUnitario: precioUnit,
-            };
-          }),
-          total,
+          productos: cart.map((item) => ({
+            id: item.id,
+            cantidad: item.cantidad,
+          })),
         }),
       });
       if (!orderRes.ok) throw new Error(`HTTP ${orderRes.status}`);
@@ -149,6 +140,9 @@ const Checkout = () => {
       formDataUpload.append('comprobante', receipt);
       const res = await fetch(`/api/ordenes/${createdOrder.id}/comprobante`, {
         method: 'POST',
+        headers: createdOrder.receiptUploadToken
+          ? { 'x-receipt-token': createdOrder.receiptUploadToken }
+          : undefined,
         body: formDataUpload,
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
