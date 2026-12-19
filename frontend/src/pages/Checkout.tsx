@@ -13,12 +13,21 @@ const computeCartTotal = (items: any[]) =>
     return acc + (isNaN(precioUnit) ? 0 : precioUnit * item.cantidad);
   }, 0);
 
+const readInitialCart = (): any[] => {
+  try {
+    const savedCart = JSON.parse(localStorage.getItem('cart') || '[]');
+    return Array.isArray(savedCart) ? savedCart : [];
+  } catch {
+    return [];
+  }
+};
+
 const Checkout = () => {
-  const [cart, setCart] = useState<any[]>([]);
+  const [cart, setCart] = useState<any[]>(readInitialCart);
   const [formData, setFormData] = useState({ nombre: '', telefono: '', direccion: '' });
   const [receipt, setReceipt] = useState<File | null>(null);
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
-  const [total, setTotal] = useState(0);
+  const [total, setTotal] = useState(() => computeCartTotal(cart));
   const [isDragging, setIsDragging] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
@@ -32,18 +41,6 @@ const Checkout = () => {
     const handleResize = () => setIsMobile(window.innerWidth <= 768);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  useEffect(() => {
-    try {
-      const savedCart = JSON.parse(localStorage.getItem('cart') || '[]');
-      const items = Array.isArray(savedCart) ? savedCart : [];
-      setCart(items);
-      setTotal(computeCartTotal(items));
-    } catch {
-      setCart([]);
-      setTotal(0);
-    }
   }, []);
 
   useEffect(() => {

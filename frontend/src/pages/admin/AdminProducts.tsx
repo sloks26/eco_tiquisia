@@ -11,6 +11,11 @@ interface AdminProductsProps {
   deleteProduct: (id: string) => void;
 }
 
+const loadCategorias = async () => {
+  const res = await fetch('/api/categorias');
+  return res.json();
+};
+
 const AdminProducts: React.FC<AdminProductsProps> = ({
   productos,
   formData,
@@ -26,8 +31,7 @@ const AdminProducts: React.FC<AdminProductsProps> = ({
 
   const fetchCategorias = async () => {
     try {
-      const res = await fetch('/api/categorias');
-      const data = await res.json();
+      const data = await loadCategorias();
       setCategorias(data);
     } catch (e) {
       console.error(e);
@@ -35,7 +39,15 @@ const AdminProducts: React.FC<AdminProductsProps> = ({
   };
 
   useEffect(() => {
-    fetchCategorias();
+    let active = true;
+    loadCategorias()
+      .then((data) => {
+        if (active) setCategorias(data);
+      })
+      .catch(console.error);
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleAddCategory = async (e: React.FormEvent) => {
@@ -59,7 +71,7 @@ const AdminProducts: React.FC<AdminProductsProps> = ({
       } else {
         alert(data.error || 'Error al crear la categoría');
       }
-    } catch (error) {
+    } catch (_error) {
       alert('Error de conexión');
     }
   };
@@ -86,7 +98,7 @@ const AdminProducts: React.FC<AdminProductsProps> = ({
       } else {
         alert(data.error || 'Error al eliminar la categoría');
       }
-    } catch (error) {
+    } catch (_error) {
       alert('Error de conexión');
     }
   };
@@ -413,7 +425,7 @@ const AdminProducts: React.FC<AdminProductsProps> = ({
                             newFiles[index] = null;
                             setImageFiles(newFiles);
 
-                            let newImagenes = formData.imagenes ? [...formData.imagenes] : [];
+                            const newImagenes = formData.imagenes ? [...formData.imagenes] : [];
                             if (newImagenes.length === 0 && formData.imagen) {
                               newImagenes[0] = formData.imagen;
                             }
@@ -555,7 +567,7 @@ const AdminProducts: React.FC<AdminProductsProps> = ({
                       )}
                     </td>
                     <td style={{ padding: '1rem', color: 'var(--verde-salvia)' }}>{p.categoria}</td>
-                    <td style={{ padding: '1rem' }}>₡{formatPrice(p.precio)}</td>
+                    <td style={{ padding: '1rem' }}>{formatPrice(p.precio)}</td>
                     <td style={{ padding: '1rem' }}>
                       <button
                         onClick={() => {

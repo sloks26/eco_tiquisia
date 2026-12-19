@@ -14,13 +14,18 @@ const CountUp = ({
   decimals?: number;
 }) => {
   const [count, setCount] = useState(end);
+  const [prevEnd, setPrevEnd] = useState(end);
   const domRef = useRef<HTMLSpanElement>(null);
   const [hasAnimated, setHasAnimated] = useState(false);
+
+  if (end !== prevEnd) {
+    setPrevEnd(end);
+    setCount(end);
+  }
 
   useEffect(() => {
     const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) {
-      setCount(end);
       return;
     }
 

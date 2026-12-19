@@ -26,17 +26,42 @@ import {
 } from '../utils';
 import { OptimizedPicture } from '../components/common/OptimizedPicture';
 
+const findCachedProductState = (id?: string) => {
+  const cachedAll = getCachedJson<Product[]>('/api/productos');
+  const cachedMatch = cachedAll?.find((p) => p.id === id) || null;
+  const related = cachedMatch
+    ? (cachedAll || [])
+        .filter((p) => p.categoria === cachedMatch.categoria && p.id !== cachedMatch.id)
+        .slice(0, 4)
+    : [];
+  return { cachedMatch, related };
+};
+
 const ProductDetail = () => {
   const { id } = useParams();
-  const [producto, setProducto] = useState<Product | null>(null);
-  const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialState = findCachedProductState(id);
+  const [trackedId, setTrackedId] = useState(id);
+  const [producto, setProducto] = useState<Product | null>(initialState.cachedMatch);
+  const [relatedProducts, setRelatedProducts] = useState<Product[]>(initialState.related);
+  const [loading, setLoading] = useState(!initialState.cachedMatch);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
   const [cantidad, setCantidad] = useState(1);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const lightboxRef = useRef<HTMLDialogElement>(null);
+
+  if (id !== trackedId) {
+    const nextState = findCachedProductState(id);
+    setTrackedId(id);
+    setProducto(nextState.cachedMatch);
+    setRelatedProducts(nextState.related);
+    setLoading(!nextState.cachedMatch);
+    setActiveIndex(0);
+    setCantidad(1);
+    setLightboxOpen(false);
+    setQuickViewProduct(null);
+  }
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 768);
@@ -46,23 +71,7 @@ const ProductDetail = () => {
 
   useEffect(() => {
     let active = true;
-    const cachedAll = getCachedJson<Product[]>('/api/productos');
-    const cachedMatch = cachedAll?.find((p) => p.id === id) || null;
-    if (cachedMatch) {
-      setProducto(cachedMatch);
-      setRelatedProducts(
-        (cachedAll || [])
-          .filter((p) => p.categoria === cachedMatch.categoria && p.id !== cachedMatch.id)
-          .slice(0, 4)
-      );
-      setLoading(false);
-    } else {
-      setLoading(true);
-    }
-    setActiveIndex(0);
-    setCantidad(1);
-    setLightboxOpen(false);
-    setQuickViewProduct(null);
+    const { cachedMatch } = findCachedProductState(id);
 
     Promise.all([
       fetch(`/api/productos/${id}`).then((res) => {

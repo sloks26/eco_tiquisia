@@ -23,7 +23,7 @@ router.get('/', async (req, res) => {
       textos: config.textos,
       horarios: config.horarios,
     });
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error obteniendo configuración' });
   }
 });
@@ -67,7 +67,7 @@ router.get('/metricas', authMiddleware, async (req, res) => {
       ordenesPendientes,
       chartData,
     });
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error obteniendo métricas' });
   }
 });
@@ -79,7 +79,7 @@ router.post('/hero', authMiddleware, upload.single('hero'), async (req, res) => 
     const fileUrl = `/uploads/${req.file.filename}`;
     await SiteConfigModel.findOneAndUpdate({}, { hero_file: fileUrl }, { upsert: true });
     res.json({ success: true, fileUrl });
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error actualizando hero' });
   }
 });
@@ -94,7 +94,7 @@ router.put('/settings', authMiddleware, async (req, res) => {
 
     await SiteConfigModel.findOneAndUpdate({}, updateData, { upsert: true });
     res.json({ success: true });
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error actualizando configuración' });
   }
 });

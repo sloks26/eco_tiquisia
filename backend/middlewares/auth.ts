@@ -16,7 +16,7 @@ export const authMiddleware = (req: Request, res: Response, next: NextFunction) 
     const decoded = jwt.verify(token, JWT_SECRET);
     (req as any).user = decoded;
     next();
-  } catch (error) {
+  } catch (_error) {
     return res.status(403).json({ success: false, message: 'Token inválido o expirado.' });
   }
 };

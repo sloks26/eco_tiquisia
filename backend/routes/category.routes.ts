@@ -9,7 +9,7 @@ router.get('/', async (req, res) => {
   try {
     const categorias = await CategoryModel.find().sort({ orden: 1, nombre: 1 });
     res.json(categorias);
-  } catch (error) {
+  } catch (_error) {
     res.status(500).json({ error: 'Error al obtener categorías' });
   }
 });
@@ -31,7 +31,7 @@ router.post('/', authMiddleware, async (req, res) => {
     const newCategory = new CategoryModel({ nombre });
     await newCategory.save();
     res.json(newCategory);
-  } catch (error) {
+  } catch (_error) {
     res.status(500).json({ error: 'Error al crear la categoría' });
   }
 });
@@ -54,7 +54,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
 
     await CategoryModel.findByIdAndDelete(req.params.id);
     res.json({ success: true, message: 'Categoría eliminada' });
-  } catch (error) {
+  } catch (_error) {
     res.status(500).json({ error: 'Error al eliminar la categoría' });
   }
 });

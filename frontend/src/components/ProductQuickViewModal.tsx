@@ -11,18 +11,25 @@ interface ProductQuickViewModalProps {
 
 const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({ product, onClose }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [activeImage, setActiveImage] = useState<string>('');
+  const [trackedProductId, setTrackedProductId] = useState<string | null>(product?.id ?? null);
+  const [activeImage, setActiveImage] = useState<string>(() =>
+    product ? getProductImages(product)[0] || '' : ''
+  );
   const [cantidad, setCantidad] = useState(1);
   const pressedOutsideRef = useRef(false);
+
+  const currentProductId = product?.id ?? null;
+  if (currentProductId !== trackedProductId) {
+    setTrackedProductId(currentProductId);
+    setActiveImage(product ? getProductImages(product)[0] || '' : '');
+    setCantidad(1);
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
     if (product) {
-      const imgs = getProductImages(product);
-      setActiveImage(imgs[0] || '');
-      setCantidad(1);
       if (!dialog.open) {
         dialog.showModal();
       }

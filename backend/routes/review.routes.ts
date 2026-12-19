@@ -9,7 +9,7 @@ router.get('/aprobadas', async (req, res) => {
   try {
     const reviews = await ReviewModel.find({ estado: 'Aprobada' }).sort({ fecha: -1 });
     res.json(reviews);
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error obteniendo reseñas' });
   }
 });
@@ -23,7 +23,7 @@ router.post('/', async (req, res) => {
     });
     await nuevaReview.save();
     res.json(nuevaReview);
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error creando reseña' });
   }
 });
@@ -33,7 +33,7 @@ router.get('/', authMiddleware, async (req, res) => {
   try {
     const reviews = await ReviewModel.find({}).sort({ fecha: -1 });
     res.json(reviews);
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error obteniendo reseñas' });
   }
 });
@@ -43,7 +43,7 @@ router.put('/:id/estado', authMiddleware, async (req, res) => {
   try {
     await ReviewModel.findByIdAndUpdate(req.params.id, { estado: req.body.estado });
     res.json({ success: true });
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error actualizando reseña' });
   }
 });
@@ -53,7 +53,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
   try {
     await ReviewModel.findByIdAndDelete(req.params.id);
     res.json({ success: true });
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error eliminando reseña' });
   }
 });

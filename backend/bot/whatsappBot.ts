@@ -1,8 +1,7 @@
+import fs from 'fs';
+import path from 'path';
 import { Client, LocalAuth } from 'whatsapp-web.js';
 import qrcode from 'qrcode';
-import { OpenAI } from 'openai';
-import { Cliente } from '../config/db';
-import { readConfig, saveConfig } from '../config/configManager';
 
 export const botState: any = {
   status: 'STARTING',
@@ -12,19 +11,6 @@ export const botState: any = {
   mutedChats: {} as Record<string, number>,
   isProcessing: {} as Record<string, boolean>,
 };
-
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-
-const basePrompt = `
-Eres el asistente virtual de Eco Tiquisia, una marca costarricense que fabrica y vende productos artesanales de madera (muebles, cajas de madera decorativas, cajones para verduras).
-Tu tono debe ser cálido, natural, sostenible y auténtico, muy costarricense pero profesional.
-
-Si el cliente pregunta por productos, invítalo a visitar nuestro sitio web para ver el catálogo completo.
-Si el cliente pregunta por métodos de pago, indícale que aceptamos SINPE Móvil y Transferencia Bancaria, y que los pedidos se realizan por la página web.
-
-UBICACIÓN: San José, Costa Rica.
-ENVÍOS: Realizamos envíos a todo el país.
-`;
 
 const waclient = new Client({
   authStrategy: new LocalAuth({
@@ -68,7 +54,7 @@ waclient.on('disconnected', (reason: any) => {
   }, 3000);
 });
 
-waclient.on('message', async (msg: any) => {
+waclient.on('message', async (_msg: any) => {
   // Ignoramos mensajes entrantes ya que el bot ahora es solo para notificaciones administrativas.
 });
 
@@ -101,9 +87,6 @@ export const notifyAdminNewOrder = async (
     console.error('Error enviando notificación al admin:', error);
   }
 };
-
-import fs from 'fs';
-import path from 'path';
 
 export const initBot = () => {
   try {

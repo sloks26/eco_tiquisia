@@ -44,7 +44,7 @@ router.get('/server/status', (req, res) => {
         uptime: Date.now() - p.pm2_env.pm_uptime,
       }));
       res.json(data);
-    } catch (e) {
+    } catch (_e) {
       res.status(500).json({ error: 'Parse error' });
     }
   });

@@ -4,6 +4,24 @@ import AdminProducts from './admin/AdminProducts';
 import AdminConfig from './admin/AdminConfig';
 import AdminReviews from './admin/AdminReviews';
 
+const loadAdminData = async () => {
+  const token = localStorage.getItem('adminToken');
+  const headers = { Authorization: `Bearer ${token}` };
+  const [metRes, ordRes, prodRes, revRes] = await Promise.all([
+    fetch('/api/config/metricas', { headers }),
+    fetch('/api/ordenes', { headers }),
+    fetch('/api/productos'),
+    fetch('/api/reviews', { headers }),
+  ]);
+  const [metricas, ordenes, productos, reviews] = await Promise.all([
+    metRes.json(),
+    ordRes.json(),
+    prodRes.json(),
+    revRes.json(),
+  ]);
+  return { metricas, ordenes, productos, reviews };
+};
+
 const AdminDashboard = () => {
   const [tab, setTab] = useState<'ventas' | 'productos' | 'config' | 'resenas'>('ventas');
   const [metricas, setMetricas] = useState<any>(null);
@@ -34,8 +52,29 @@ const AdminDashboard = () => {
   // Bot status
   const [botStatus, setBotStatus] = useState<{ status: string; qr: string } | null>(null);
 
+  const fetchData = async () => {
+    try {
+      const data = await loadAdminData();
+      setMetricas(data.metricas);
+      setOrdenes(data.ordenes);
+      setProductos(data.productos);
+      setReviews(data.reviews);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   useEffect(() => {
-    fetchData();
+    let active = true;
+    loadAdminData()
+      .then((data) => {
+        if (!active) return;
+        setMetricas(data.metricas);
+        setOrdenes(data.ordenes);
+        setProductos(data.productos);
+        setReviews(data.reviews);
+      })
+      .catch(console.error);
 
     // Polling del estado del bot cada 5 segundos si no está conectado
     const interval = setInterval(() => {
@@ -51,27 +90,11 @@ const AdminDashboard = () => {
         .catch(console.error);
     }, 5000);
 
-    return () => clearInterval(interval);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, []);
-
-  const fetchData = async () => {
-    const token = localStorage.getItem('adminToken');
-    const headers = { Authorization: `Bearer ${token}` };
-    try {
-      const [metRes, ordRes, prodRes, revRes] = await Promise.all([
-        fetch('/api/config/metricas', { headers }),
-        fetch('/api/ordenes', { headers }),
-        fetch('/api/productos'),
-        fetch('/api/reviews', { headers }),
-      ]);
-      setMetricas(await metRes.json());
-      setOrdenes(await ordRes.json());
-      setProductos(await prodRes.json());
-      setReviews(await revRes.json());
-    } catch (e) {
-      console.error(e);
-    }
-  };
 
   const updateOrderStatus = async (id: string, estado: string) => {
     const token = localStorage.getItem('adminToken');

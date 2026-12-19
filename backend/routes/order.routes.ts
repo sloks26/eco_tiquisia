@@ -11,7 +11,7 @@ router.get('/', authMiddleware, async (req, res) => {
   try {
     const ordenes = await OrderModel.find({});
     res.json(ordenes);
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error obteniendo órdenes' });
   }
 });
@@ -26,7 +26,7 @@ router.post('/', async (req, res) => {
     });
     await nuevaOrden.save();
     res.json(nuevaOrden);
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error creando orden' });
   }
 });
@@ -48,7 +48,7 @@ router.post('/:id/comprobante', uploadComprobante.single('comprobante'), async (
     }
 
     res.json({ success: true, url: fileUrl });
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error subiendo comprobante' });
   }
 });
@@ -58,7 +58,7 @@ router.put('/:id/estado', authMiddleware, async (req, res) => {
   try {
     await OrderModel.findOneAndUpdate({ id: req.params.id }, { estado: req.body.estado });
     res.json({ success: true });
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error actualizando estado de orden' });
   }
 });
@@ -68,7 +68,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
   try {
     await OrderModel.findOneAndDelete({ id: req.params.id });
     res.json({ success: true });
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error eliminando orden' });
   }
 });

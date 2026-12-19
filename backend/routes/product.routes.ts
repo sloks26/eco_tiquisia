@@ -10,7 +10,7 @@ router.get('/', async (req, res) => {
   try {
     const productos = await ProductModel.find({});
     res.json(productos);
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error obteniendo productos' });
   }
 });
@@ -21,7 +21,7 @@ router.get('/:id', async (req, res) => {
     const producto = await ProductModel.findOne({ id: req.params.id });
     if (!producto) return res.status(404).json({ error: 'Producto no encontrado' });
     res.json(producto);
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error obteniendo producto' });
   }
 });
@@ -34,7 +34,7 @@ router.post('/', authMiddleware, async (req, res) => {
     const nuevo = new ProductModel({ id: `p_${Date.now()}`, ...data });
     await nuevo.save();
     res.json(nuevo);
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error guardando producto' });
   }
 });
@@ -44,7 +44,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
   try {
     await ProductModel.findOneAndUpdate({ id: req.params.id }, req.body);
     res.json({ success: true });
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error actualizando producto' });
   }
 });
@@ -54,7 +54,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
   try {
     await ProductModel.findOneAndDelete({ id: req.params.id });
     res.json({ success: true });
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error eliminando producto' });
   }
 });
@@ -68,7 +68,7 @@ router.post('/:id/media', authMiddleware, uploadProducto.array('media', 4), asyn
     if (req.body.existingImages) {
       try {
         existingImages = JSON.parse(req.body.existingImages);
-      } catch (e) {
+      } catch (_e) {
         // if not JSON, fallback
       }
     }
@@ -90,7 +90,7 @@ router.post('/:id/media', authMiddleware, uploadProducto.array('media', 4), asyn
 
     await ProductModel.findOneAndUpdate({ id: req.params.id }, updateData);
     res.json({ success: true, urls: finalUrls });
-  } catch (err) {
+  } catch (_err) {
     res.status(500).json({ error: 'Error subiendo imagen' });
   }
 });

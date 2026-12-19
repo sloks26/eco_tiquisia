@@ -45,10 +45,21 @@ const Wordmark = ({ inverted = false }: { inverted?: boolean }) =>
     />
   );
 
+const readCartCount = () => {
+  try {
+    const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+    return Array.isArray(cart)
+      ? cart.reduce((acc: number, item: any) => acc + item.cantidad, 0)
+      : 0;
+  } catch {
+    return 0;
+  }
+};
+
 const Header = ({ categorias }: { categorias: string[] }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [cartCount, setCartCount] = useState(0);
+  const [cartCount, setCartCount] = useState(readCartCount);
   const location = useLocation();
   const drawerRef = useRef<HTMLDialogElement>(null);
   const pressedOutsideRef = useRef(false);
@@ -56,14 +67,8 @@ const Header = ({ categorias }: { categorias: string[] }) => {
   const searchParams = new URLSearchParams(location.search);
   const activeCategory = location.pathname === '/catalogo' ? searchParams.get('categoria') : null;
 
-  const updateCartCount = () => {
-    const cart = JSON.parse(localStorage.getItem('cart') || '[]');
-    const count = cart.reduce((acc: number, item: any) => acc + item.cantidad, 0);
-    setCartCount(count);
-  };
-
   useEffect(() => {
-    updateCartCount();
+    const updateCartCount = () => setCartCount(readCartCount());
     window.addEventListener('cartUpdated', updateCartCount);
     const handleScroll = () => setScrolled(window.scrollY > 16);
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -890,17 +895,24 @@ const AppContent = () => {
     };
   }, []);
 
-  const fetchCategorias = async (force = false) => {
-    if (force) invalidateApiCache();
-    const data = await fetchCachedJson<any[]>('/api/categorias', []);
-    setCategorias(Array.isArray(data) ? data.map((c: any) => c.nombre) : []);
-  };
-
   useEffect(() => {
-    fetchCategorias();
-    const onUpdate = () => fetchCategorias(true);
+    let active = true;
+    const loadCategorias = async (force = false) => {
+      if (force) invalidateApiCache();
+      const data = await fetchCachedJson<any[]>('/api/categorias', []);
+      if (active) {
+        setCategorias(Array.isArray(data) ? data.map((c: any) => c.nombre) : []);
+      }
+    };
+    void loadCategorias();
+    const onUpdate = () => {
+      void loadCategorias(true);
+    };
     window.addEventListener('productsUpdated', onUpdate);
-    return () => window.removeEventListener('productsUpdated', onUpdate);
+    return () => {
+      active = false;
+      window.removeEventListener('productsUpdated', onUpdate);
+    };
   }, []);
 
   useEffect(() => {
