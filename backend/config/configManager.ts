@@ -45,10 +45,10 @@ export interface ConfigData {
 }
 
 const DEFAULT_CONFIG: ConfigData = {
-  nombre_negocio: 'Eco Tiquisia',
+  nombre_negocio: 'Eco Tiquicia',
   hero_file: '/uploads/hero.png',
   nosotros_file: '/uploads/nosotros.png',
-  passwords: { 'admin@ecotiquisia.com': '2026' },
+  passwords: {},
   productos: [
     {
       id: 'p1',
@@ -58,7 +58,7 @@ const DEFAULT_CONFIG: ConfigData = {
       descripcion: 'Mesa de centro elaborada con madera recuperada, acabado natural.',
       dimensiones: '100cm x 60cm x 45cm',
       tipoMadera: 'Guanacaste',
-      imagen: '/uploads/mesa.png'
+      imagen: '/uploads/mesa.png',
     },
     {
       id: 'p2',
@@ -68,7 +68,7 @@ const DEFAULT_CONFIG: ConfigData = {
       descripcion: 'Caja decorativa ideal para salas o habitaciones.',
       dimensiones: '30cm x 20cm x 15cm',
       tipoMadera: 'Pino',
-      imagen: '/uploads/caja.png'
+      imagen: '/uploads/caja.png',
     },
     {
       id: 'p3',
@@ -79,7 +79,7 @@ const DEFAULT_CONFIG: ConfigData = {
       dimensiones: '40cm x 30cm x 25cm',
       tipoMadera: 'Teca',
       imagen: '/uploads/cajon.png',
-      oferta: true
+      oferta: true,
     },
     {
       id: 'p4',
@@ -89,23 +89,25 @@ const DEFAULT_CONFIG: ConfigData = {
       descripcion: 'Tabla de picar elaborada a mano, resistente y elegante.',
       dimensiones: '45cm x 30cm x 3cm',
       tipoMadera: 'Guanacaste',
-      imagen: '/uploads/tabla.png'
-    }
+      imagen: '/uploads/tabla.png',
+    },
   ],
   textos: {
     heroTitulo: 'Diseños que conectan\nnaturaleza y calidad.',
-    heroTexto: 'Productos artesanales costarricenses, elaborados con maderas seleccionadas de forma sostenible.',
+    heroTexto:
+      'Productos artesanales costarricenses, elaborados con maderas seleccionadas de forma sostenible.',
     nosotrosTitulo: 'Artesanía y Sostenibilidad.',
-    nosotrosTexto: 'En Eco Tiquisia, creemos en crear piezas que sean tanto funcionales como hermosas. Trabajamos de la mano con la naturaleza para llevar lo mejor de la madera a tu hogar.',
+    nosotrosTexto:
+      'En Eco Tiquicia, creemos en crear piezas que sean tanto funcionales como hermosas. Trabajamos de la mano con la naturaleza para llevar lo mejor de la madera a tu hogar.',
     contactoDireccion: 'San José, Costa Rica',
     contactoTelefono: '50688888888',
     contactoEmail: 'info@ecotiquisia.com',
-    contactoHorario: 'Lun–Sáb: 8:00 AM – 6:00 PM'
+    contactoHorario: 'Lun–Sáb: 8:00 AM – 6:00 PM',
   },
   horarios: { cerrarDomingos: true },
   ordenes: [],
   resenas: [],
-  metricas: {}
+  metricas: {},
 };
 
 export const readConfig = (): ConfigData => {

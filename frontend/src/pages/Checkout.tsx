@@ -1,41 +1,76 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { formatPrice } from '../utils';
+import { Minus, Plus, Trash2, Copy, Upload, MessageCircle } from 'lucide-react';
+import { formatPrice, getProductImages, getWhatsAppUrl } from '../utils';
+import { OptimizedPicture } from '../components/common/OptimizedPicture';
+import { useIsMobile } from '../hooks/useIsMobile';
+
+const computeCartTotal = (items: any[]) =>
+  items.reduce((acc: number, item: any) => {
+    const precioUnit =
+      item.cantidad >= 6 && item.precioPorMayor
+        ? parseFloat(item.precioPorMayor)
+        : parseFloat(item.precio);
+    return acc + (isNaN(precioUnit) ? 0 : precioUnit * item.cantidad);
+  }, 0);
+
+const readInitialCart = (): any[] => {
+  try {
+    const savedCart = JSON.parse(localStorage.getItem('cart') || '[]');
+    return Array.isArray(savedCart) ? savedCart : [];
+  } catch {
+    return [];
+  }
+};
 
 const Checkout = () => {
-  const [cart, setCart] = useState<any[]>([]);
-  const [formData, setFormData] = useState({ nombre: '', telefono: '', email: '', direccion: '' });
+  const [cart, setCart] = useState<any[]>(readInitialCart);
+  const [formData, setFormData] = useState({ nombre: '', telefono: '', direccion: '' });
   const [receipt, setReceipt] = useState<File | null>(null);
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
-  const [total, setTotal] = useState(0);
+  const [total, setTotal] = useState(() => computeCartTotal(cart));
   const [isDragging, setIsDragging] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [uploadingReceipt, setUploadingReceipt] = useState(false);
+  const [orderError, setOrderError] = useState('');
   const [createdOrder, setCreatedOrder] = useState<any>(null);
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth <= 768);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+    return () => {
+      if (receiptPreview) URL.revokeObjectURL(receiptPreview);
+    };
+  }, [receiptPreview]);
 
-  useEffect(() => {
-    const savedCart = JSON.parse(localStorage.getItem('cart') || '[]');
-    setCart(savedCart);
-    const sum = savedCart.reduce((acc: number, item: any) => {
-      const precioUnit = (item.cantidad >= 6 && item.precioPorMayor) ? parseFloat(item.precioPorMayor) : parseFloat(item.precio);
-      return acc + (precioUnit * item.cantidad);
-    }, 0);
-    setTotal(sum);
-  }, []);
+  const syncCart = (nextCart: any[]) => {
+    setCart(nextCart);
+    setTotal(computeCartTotal(nextCart));
+    localStorage.setItem('cart', JSON.stringify(nextCart));
+    window.dispatchEvent(new Event('cartUpdated'));
+  };
+
+  const updateQuantity = (id: string, delta: number) => {
+    const updated = cart
+      .map((item) =>
+        item.id === id ? { ...item, cantidad: Math.max(0, item.cantidad + delta) } : item
+      )
+      .filter((item) => item.cantidad > 0);
+    syncCart(updated);
+  };
+
+  const removeFromCart = (id: string) => {
+    syncCart(cart.filter((c) => c.id !== id));
+  };
 
   const handleFile = (file: File) => {
     if (file && file.type.startsWith('image/')) {
+      if (receiptPreview) URL.revokeObjectURL(receiptPreview);
       setReceipt(file);
       setReceiptPreview(URL.createObjectURL(file));
     } else {
-      alert('Por favor selecciona una imagen válida.');
+      alert('Por favor selecciona una imagen válida (JPG o PNG).');
     }
   };
 
@@ -59,103 +94,326 @@ const Checkout = () => {
 
   const handleCreateOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting || cart.length === 0) return;
+    setOrderError('');
+    setSubmitting(true);
 
     try {
-      // 1. Crear Orden
       const orderRes = await fetch('/api/ordenes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           cliente: formData,
-          productos: cart.map(item => {
-            const precioUnit = (item.cantidad >= 6 && item.precioPorMayor) ? parseFloat(item.precioPorMayor) : parseFloat(item.precio);
-            return { id: item.id, cantidad: item.cantidad, precioUnitario: precioUnit };
-          }),
-          total
-        })
+          productos: cart.map((item) => ({
+            id: item.id,
+            cantidad: item.cantidad,
+          })),
+        }),
       });
+      if (!orderRes.ok) throw new Error(`HTTP ${orderRes.status}`);
       const orderData = await orderRes.json();
+      if (!orderData || !orderData.id) throw new Error('Orden inválida');
+
       setCreatedOrder(orderData);
-      
       localStorage.removeItem('cart');
       window.dispatchEvent(new Event('cartUpdated'));
     } catch (err) {
       console.error(err);
-      alert('Hubo un error procesando la orden.');
+      setOrderError(
+        'No se pudo procesar tu pedido en este momento. Intenta de nuevo o envíanos tu pedido por WhatsApp.'
+      );
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleUploadReceipt = async () => {
-    if (!receipt) return alert('Debes adjuntar el comprobante de pago.');
+    if (!receipt || !createdOrder?.id || uploadingReceipt) return;
+    setUploadingReceipt(true);
     try {
       const formDataUpload = new FormData();
       formDataUpload.append('comprobante', receipt);
-      await fetch(`/api/ordenes/${createdOrder.id}/comprobante`, {
+      const res = await fetch(`/api/ordenes/${createdOrder.id}/comprobante`, {
         method: 'POST',
-        body: formDataUpload
+        headers: createdOrder.receiptUploadToken
+          ? { 'x-receipt-token': createdOrder.receiptUploadToken }
+          : undefined,
+        body: formDataUpload,
       });
-      window.dispatchEvent(new CustomEvent('showToast', { detail: 'Comprobante enviado exitosamente' }));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      window.dispatchEvent(
+        new CustomEvent('showToast', { detail: 'Comprobante enviado exitosamente' })
+      );
       navigate('/');
-    } catch(err) {
-      alert('Error subiendo el comprobante.');
+    } catch {
+      alert('No se pudo subir el comprobante. Puedes enviarlo directamente por WhatsApp.');
+    } finally {
+      setUploadingReceipt(false);
     }
   };
 
   const handleWhatsApp = () => {
-    const msg = `Hola, te envío el comprobante de mi pedido ${createdOrder.id}.`;
-    window.open(`https://wa.me/50688888888?text=${encodeURIComponent(msg)}`, '_blank');
+    const msg = `Hola Eco Tiquicia, te envío el comprobante de mi pedido ${createdOrder.id} por ${formatPrice(createdOrder.total)}.`;
+    window.open(getWhatsAppUrl(msg), '_blank');
     navigate('/');
   };
 
-  const removeFromCart = (id: string) => {
-    const newCart = cart.filter(c => c.id !== id);
-    setCart(newCart);
-    localStorage.setItem('cart', JSON.stringify(newCart));
-    window.dispatchEvent(new Event('cartUpdated'));
-    setTotal(newCart.reduce((acc: number, item: any) => {
-      const precioUnit = (item.cantidad >= 6 && item.precioPorMayor) ? parseFloat(item.precioPorMayor) : parseFloat(item.precio);
-      return acc + (precioUnit * item.cantidad);
-    }, 0));
-  };
-
   const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    window.dispatchEvent(new CustomEvent('showToast', { detail: '¡Copiado!' }));
+    navigator.clipboard?.writeText(text).catch(() => {});
+    window.dispatchEvent(new CustomEvent('showToast', { detail: '¡Número SINPE copiado!' }));
   };
 
-  if (!createdOrder && cart.length === 0) return (
-    <div className="container py-2 text-center" style={{ minHeight: '50vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-      <h2 style={{ color: 'var(--verde-bosque)', marginBottom: '1rem' }}>Tu carrito está vacío</h2>
-      <Link to="/catalogo" className="btn-primary">Ver Catálogo</Link>
-    </div>
-  );
+  if (!createdOrder && cart.length === 0) {
+    return (
+      <div
+        className="container py-2 text-center"
+        style={{
+          minHeight: '55vh',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingBlock: '4rem',
+        }}
+      >
+        <h1
+          style={{
+            color: 'var(--verde-bosque)',
+            marginBottom: '0.75rem',
+            fontSize: 'clamp(1.75rem, 3vw, 2.3rem)',
+          }}
+        >
+          Tu carrito está vacío
+        </h1>
+        <p style={{ color: 'var(--texto-suave)', marginBottom: '1.5rem', maxWidth: '42ch' }}>
+          Explora nuestras cajas, cofres, bandejas y huacales hechos a mano en madera natural.
+        </p>
+        <Link to="/catalogo" className="btn-primary">
+          Ver Catálogo
+        </Link>
+      </div>
+    );
+  }
 
   return (
-    <div className="container py-2" style={{ paddingBottom: isMobile && !createdOrder ? '80px' : '2rem' }}>
+    <div
+      className="container py-2"
+      style={{
+        paddingBlock: 'clamp(1.5rem, 3vw, 2.5rem)',
+        paddingBottom: isMobile && !createdOrder ? '100px' : '3rem',
+      }}
+    >
       {!createdOrder ? (
         <>
-          <h1 className="text-center" style={{ marginBottom: '2rem' }}>Finalizar Compra</h1>
-          
-          <div className="grid grid-cols-2">
+          <h1
+            className="text-center"
+            style={{ marginBottom: '2rem', fontSize: 'clamp(1.85rem, 3vw, 2.5rem)' }}
+          >
+            Finalizar Compra
+          </h1>
+
+          {orderError && (
+            <div
+              role="alert"
+              style={{
+                backgroundColor: '#fde8e8',
+                color: '#9e2a2b',
+                border: '1px solid rgba(158,42,43,0.3)',
+                borderRadius: '8px',
+                padding: '1rem 1.25rem',
+                marginBottom: '1.5rem',
+                fontWeight: 500,
+              }}
+            >
+              {orderError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2" style={{ gap: '1.75rem', alignItems: 'start' }}>
             {/* Carrito y Total */}
             <div>
-              <h2 style={{ marginBottom: '1rem' }}>Tu Pedido</h2>
-              <div style={{ backgroundColor: 'var(--blanco)', padding: '2rem', borderRadius: '8px', boxShadow: '0 2px 5px rgba(0,0,0,0.05)' }}>
-                {cart.map(item => {
-                  const precioUnit = (item.cantidad >= 6 && item.precioPorMayor) ? parseFloat(item.precioPorMayor) : parseFloat(item.precio);
+              <h2 style={{ marginBottom: '1rem', fontSize: '1.45rem' }}>Tu Pedido</h2>
+              <div
+                style={{
+                  backgroundColor: 'var(--blanco)',
+                  padding: isMobile ? '1.15rem' : '1.75rem',
+                  borderRadius: '14px',
+                  border: '1px solid var(--borde-suave)',
+                  boxShadow: 'var(--sombra-card)',
+                }}
+              >
+                {cart.map((item) => {
+                  const precioUnit =
+                    item.cantidad >= 6 && item.precioPorMayor
+                      ? parseFloat(item.precioPorMayor)
+                      : parseFloat(item.precio);
+                  const thumb = getProductImages(item)[0];
                   return (
-                  <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--crema-natural)' }}>
-                    <div>
-                      <h4 style={{ margin: 0 }}>{item.nombre}</h4>
-                      <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--verde-salvia)' }}>Cant: {item.cantidad} x {formatPrice(precioUnit)} {item.cantidad >= 6 && item.precioPorMayor ? '(Por mayor)' : ''}</p>
+                    <div
+                      key={item.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '0.85rem',
+                        marginBottom: '1rem',
+                        paddingBottom: '1rem',
+                        borderBottom: '1px solid var(--crema-natural)',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.85rem',
+                          minWidth: 0,
+                          flex: 1,
+                        }}
+                      >
+                        {thumb && (
+                          <OptimizedPicture
+                            src={thumb}
+                            alt={item.nombre}
+                            width={116}
+                            height={148}
+                            loading="eager"
+                            pictureStyle={{
+                              width: '58px',
+                              height: '74px',
+                              flexShrink: 0,
+                              borderRadius: '10px',
+                              overflow: 'hidden',
+                              backgroundColor: 'var(--estudio-fondo)',
+                            }}
+                            imgStyle={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        )}
+                        <div style={{ minWidth: 0 }}>
+                          <Link to={`/producto/${item.id}`}>
+                            <h3
+                              style={{
+                                margin: 0,
+                                fontSize: '0.98rem',
+                                fontFamily: "'Playfair Display', Georgia, serif",
+                              }}
+                            >
+                              {item.nombre}
+                            </h3>
+                          </Link>
+                          <p
+                            style={{
+                              margin: '0.2rem 0 0.45rem',
+                              fontSize: '0.84rem',
+                              color: 'var(--verde-oliva)',
+                            }}
+                          >
+                            {formatPrice(precioUnit)} c/u{' '}
+                            {item.cantidad >= 6 && item.precioPorMayor ? '(Por mayor)' : ''}
+                          </p>
+                          <div
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              border: '1px solid var(--borde-suave)',
+                              borderRadius: '999px',
+                              backgroundColor: 'var(--crema-clara)',
+                            }}
+                          >
+                            <button
+                              type="button"
+                              aria-label={`Disminuir cantidad de ${item.nombre}`}
+                              onClick={() => updateQuantity(item.id, -1)}
+                              style={{
+                                width: '32px',
+                                height: '32px',
+                                border: 'none',
+                                background: 'none',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                color: 'var(--verde-bosque)',
+                              }}
+                            >
+                              <Minus size={13} />
+                            </button>
+                            <span
+                              style={{
+                                minWidth: '24px',
+                                textAlign: 'center',
+                                fontWeight: 700,
+                                fontSize: '0.86rem',
+                              }}
+                            >
+                              {item.cantidad}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={`Aumentar cantidad de ${item.nombre}`}
+                              onClick={() => updateQuantity(item.id, 1)}
+                              style={{
+                                width: '32px',
+                                height: '32px',
+                                border: 'none',
+                                background: 'none',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                color: 'var(--verde-bosque)',
+                              }}
+                            >
+                              <Plus size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      <div
+                        style={{
+                          textAlign: 'right',
+                          flexShrink: 0,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'flex-end',
+                          gap: '0.45rem',
+                        }}
+                      >
+                        <strong style={{ color: 'var(--cafe-madera)', fontSize: '1rem' }}>
+                          {formatPrice(item.cantidad * precioUnit)}
+                        </strong>
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(item.id)}
+                          aria-label={`Eliminar ${item.nombre} del carrito`}
+                          style={{
+                            color: '#9e2a2b',
+                            border: 'none',
+                            background: 'none',
+                            cursor: 'pointer',
+                            fontSize: '0.78rem',
+                            fontWeight: 600,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.25rem',
+                            padding: '0.25rem 0',
+                          }}
+                        >
+                          <Trash2 size={13} aria-hidden="true" />
+                          <span>Quitar</span>
+                        </button>
+                      </div>
                     </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <p style={{ margin: 0, fontWeight: 'bold' }}>{formatPrice(item.cantidad * precioUnit)}</p>
-                      <button onClick={() => removeFromCart(item.id)} style={{ color: '#c5221f', border: 'none', background: 'none', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold', padding: '0.5rem 0' }}>Eliminar</button>
-                    </div>
-                  </div>
-                )})}
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2rem', fontSize: '1.2rem' }}>
+                  );
+                })}
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginTop: '1.25rem',
+                    fontSize: '1.2rem',
+                  }}
+                >
                   <strong>Total a Pagar:</strong>
                   <strong style={{ color: 'var(--verde-bosque)' }}>{formatPrice(total)}</strong>
                 </div>
@@ -164,126 +422,464 @@ const Checkout = () => {
 
             {/* Formulario */}
             <div>
-              <h2 style={{ marginBottom: '1rem' }}>Datos de Envío</h2>
-              <form id="checkout-form" onSubmit={handleCreateOrder} style={{ backgroundColor: 'var(--blanco)', padding: '2rem', borderRadius: '8px', boxShadow: '0 2px 5px rgba(0,0,0,0.05)' }}>
+              <h2 style={{ marginBottom: '1rem', fontSize: '1.45rem' }}>Datos de Envío</h2>
+              <form
+                id="checkout-form"
+                onSubmit={handleCreateOrder}
+                style={{
+                  backgroundColor: 'var(--blanco)',
+                  padding: isMobile ? '1.15rem' : '1.75rem',
+                  borderRadius: '14px',
+                  border: '1px solid var(--borde-suave)',
+                  boxShadow: 'var(--sombra-card)',
+                }}
+              >
                 <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Nombre Completo</label>
-                  <input required autoComplete="name" style={{ width: '100%', padding: '0.75rem', borderRadius: '4px', border: '1px solid var(--beige-arena)' }} value={formData.nombre} onChange={e => setFormData({...formData, nombre: e.target.value})} />
+                  <label
+                    htmlFor="chk-name"
+                    style={{
+                      display: 'block',
+                      marginBottom: '0.45rem',
+                      fontWeight: 600,
+                      fontSize: '0.9rem',
+                    }}
+                  >
+                    Nombre Completo
+                  </label>
+                  <input
+                    id="chk-name"
+                    required
+                    autoComplete="name"
+                    style={{
+                      width: '100%',
+                      padding: '0.75rem',
+                      borderRadius: '6px',
+                      border: '1px solid var(--borde-suave)',
+                    }}
+                    value={formData.nombre}
+                    onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+                  />
                 </div>
                 <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Teléfono (WhatsApp)</label>
-                  <input required type="tel" autoComplete="tel" style={{ width: '100%', padding: '0.75rem', borderRadius: '4px', border: '1px solid var(--beige-arena)' }} value={formData.telefono} onChange={e => setFormData({...formData, telefono: e.target.value})} />
+                  <label
+                    htmlFor="chk-phone"
+                    style={{
+                      display: 'block',
+                      marginBottom: '0.45rem',
+                      fontWeight: 600,
+                      fontSize: '0.9rem',
+                    }}
+                  >
+                    Teléfono (WhatsApp)
+                  </label>
+                  <input
+                    id="chk-phone"
+                    required
+                    type="tel"
+                    autoComplete="tel"
+                    placeholder="Ej: 8888-8888"
+                    style={{
+                      width: '100%',
+                      padding: '0.75rem',
+                      borderRadius: '6px',
+                      border: '1px solid var(--borde-suave)',
+                    }}
+                    value={formData.telefono}
+                    onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
+                  />
                 </div>
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Dirección Exacta de Entrega</label>
-                  <textarea required autoComplete="street-address" style={{ width: '100%', padding: '0.75rem', borderRadius: '4px', border: '1px solid var(--beige-arena)', minHeight: '80px' }} value={formData.direccion} onChange={e => setFormData({...formData, direccion: e.target.value})} />
+                <div style={{ marginBottom: '1.25rem' }}>
+                  <label
+                    htmlFor="chk-address"
+                    style={{
+                      display: 'block',
+                      marginBottom: '0.45rem',
+                      fontWeight: 600,
+                      fontSize: '0.9rem',
+                    }}
+                  >
+                    Dirección Exacta de Entrega
+                  </label>
+                  <textarea
+                    id="chk-address"
+                    required
+                    autoComplete="street-address"
+                    style={{
+                      width: '100%',
+                      padding: '0.75rem',
+                      borderRadius: '6px',
+                      border: '1px solid var(--borde-suave)',
+                      minHeight: '88px',
+                    }}
+                    value={formData.direccion}
+                    onChange={(e) => setFormData({ ...formData, direccion: e.target.value })}
+                  />
                 </div>
 
                 {!isMobile && (
-                  <button type="submit" form="checkout-form" className="btn-primary" style={{ width: '100%', padding: '1rem', fontSize: '1.1rem', marginTop: '1rem' }}>
-                    Generar Orden
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="btn-primary"
+                    style={{ width: '100%', padding: '1rem', fontSize: '1.05rem' }}
+                  >
+                    {submitting ? 'Generando orden...' : 'Generar Orden'}
                   </button>
                 )}
               </form>
             </div>
           </div>
-          
+
           {/* Botón Flotante de Confirmar en Móvil */}
           {isMobile && (
-            <div style={{ 
-              position: 'fixed', 
-              bottom: 0, left: 0, right: 0, 
-              backgroundColor: 'var(--blanco)', 
-              padding: '1rem 1.5rem', 
-              boxShadow: '0 -4px 20px rgba(0,0,0,0.1)', 
-              zIndex: 1000
-            }}>
-              <button type="submit" form="checkout-form" className="btn-primary" style={{ width: '100%', padding: '1rem', fontSize: '1.1rem', margin: 0 }}>
-                Generar Orden ({formatPrice(total)})
+            <div
+              style={{
+                position: 'fixed',
+                bottom: 0,
+                left: 0,
+                right: 0,
+                backgroundColor: 'var(--blanco)',
+                padding: '0.9rem 1.25rem',
+                boxShadow: '0 -6px 24px rgba(0,0,0,0.1)',
+                zIndex: 95,
+              }}
+            >
+              <button
+                type="submit"
+                form="checkout-form"
+                disabled={submitting}
+                className="btn-primary"
+                style={{ width: '100%', padding: '0.95rem', fontSize: '1.02rem', margin: 0 }}
+              >
+                {submitting ? 'Generando orden...' : `Generar Orden (${formatPrice(total)})`}
               </button>
             </div>
           )}
         </>
       ) : (
-        <div style={{ maxWidth: '600px', margin: '0 auto', textAlign: 'center', backgroundColor: 'var(--crema-natural)', padding: isMobile ? '2rem 1rem' : '3rem', borderRadius: '12px', boxShadow: '0 10px 30px rgba(0,0,0,0.05)' }}>
-          <div style={{ width: '60px', height: '60px', backgroundColor: 'var(--verde-bosque)', color: 'white', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem auto', fontSize: '2rem' }}>
+        <div
+          style={{
+            maxWidth: '600px',
+            margin: '0 auto',
+            textAlign: 'center',
+            backgroundColor: 'var(--crema-natural)',
+            padding: isMobile ? '2rem 1.15rem' : '3rem',
+            borderRadius: '16px',
+            border: '1px solid var(--borde-suave)',
+            boxShadow: '0 10px 30px rgba(0,0,0,0.05)',
+          }}
+        >
+          <div
+            style={{
+              width: '60px',
+              height: '60px',
+              backgroundColor: 'var(--verde-bosque)',
+              color: 'white',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 1.25rem auto',
+              fontSize: '1.8rem',
+            }}
+          >
             ✓
           </div>
-          <p style={{ fontWeight: 600, letterSpacing: '2px', color: 'var(--verde-oliva)', margin: 0, fontSize: '0.9rem' }}>ORDEN GENERADA</p>
-          <h2 style={{ fontSize: isMobile ? '1.5rem' : '2rem', marginBottom: '1rem', color: 'var(--cafe-madera)' }}>¡Falta un paso más!</h2>
-          <p style={{ marginBottom: '2rem', color: 'var(--verde-salvia)', lineHeight: 1.6 }}>Tu orden fue creada exitosamente. Ahora realiza el pago por SINPE Móvil y adjunta tu comprobante para procesar el pedido.</p>
-          
-          <div style={{ display: 'inline-block', border: '1px dashed var(--verde-oliva)', padding: '1rem 2rem', borderRadius: '8px', marginBottom: '2rem' }}>
-            <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.85rem', color: 'var(--verde-oliva)', textTransform: 'uppercase' }}>Número de Orden</p>
-            <p style={{ margin: 0, fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--negro-carbon)' }}>{createdOrder.id}</p>
+          <p
+            style={{
+              fontWeight: 700,
+              letterSpacing: '0.12em',
+              color: 'var(--verde-oliva)',
+              margin: 0,
+              fontSize: '0.82rem',
+              textTransform: 'uppercase',
+            }}
+          >
+            ORDEN GENERADA
+          </p>
+          <h1
+            style={{
+              fontSize: isMobile ? '1.6rem' : '2.1rem',
+              margin: '0.35rem 0 0.85rem',
+              color: 'var(--cafe-madera)',
+            }}
+          >
+            ¡Falta un paso más!
+          </h1>
+          <p style={{ marginBottom: '1.75rem', color: 'var(--texto-suave)', lineHeight: 1.65 }}>
+            Tu orden fue creada exitosamente. Realiza el pago por SINPE Móvil y adjunta tu
+            comprobante o envíanoslo por WhatsApp.
+          </p>
+
+          <div
+            style={{
+              display: 'inline-block',
+              border: '1px dashed var(--verde-oliva)',
+              padding: '0.9rem 1.75rem',
+              borderRadius: '10px',
+              marginBottom: '1.75rem',
+              backgroundColor: 'var(--blanco)',
+            }}
+          >
+            <p
+              style={{
+                margin: '0 0 0.25rem 0',
+                fontSize: '0.78rem',
+                color: 'var(--verde-oliva)',
+                textTransform: 'uppercase',
+                fontWeight: 700,
+              }}
+            >
+              Número de Orden
+            </p>
+            <p
+              style={{
+                margin: 0,
+                fontSize: '1.4rem',
+                fontWeight: 'bold',
+                color: 'var(--negro-carbon)',
+              }}
+            >
+              {createdOrder.id}
+            </p>
           </div>
 
-          {/* SINPE Block con Botones Copiar */}
-          <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: '1.5rem', marginBottom: '2rem', backgroundColor: 'var(--blanco)', padding: '1.5rem', borderRadius: '8px', alignItems: 'center', textAlign: isMobile ? 'center' : 'left', border: '1px solid var(--beige-arena)' }}>
-            <div style={{ width: '100px', height: '100px', backgroundColor: '#fff', padding: '0.5rem', borderRadius: '8px', boxShadow: '0 2px 5px rgba(0,0,0,0.1)', flexShrink: 0 }}>
-              <img src="/uploads/qr_sinpe_placeholder.png" alt="QR SINPE" style={{ width: '100%', height: '100%', objectFit: 'contain' }} onError={(e) => { (e.target as HTMLImageElement).src = 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=62086364' }} />
+          {/* SINPE Block con Copiado Rápido (sin dependencias externas rotas) */}
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: isMobile ? 'column' : 'row',
+              gap: '1.25rem',
+              marginBottom: '1.75rem',
+              backgroundColor: 'var(--blanco)',
+              padding: '1.4rem',
+              borderRadius: '12px',
+              alignItems: 'center',
+              textAlign: isMobile ? 'center' : 'left',
+              border: '1px solid var(--borde-suave)',
+            }}
+          >
+            <div
+              style={{
+                width: '82px',
+                height: '82px',
+                backgroundColor: 'var(--verde-bosque)',
+                color: 'var(--beige-arena)',
+                borderRadius: '12px',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                fontWeight: 700,
+                fontSize: '0.85rem',
+                letterSpacing: '0.06em',
+              }}
+            >
+              <span>SINPE</span>
+              <span style={{ fontSize: '0.7rem', opacity: 0.9 }}>MÓVIL CR</span>
             </div>
             <div style={{ flex: 1, width: '100%' }}>
-              <div style={{ display: 'flex', justifyContent: isMobile ? 'center' : 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--verde-bosque)' }}>SINPE: 6208-6364</p>
-                <button type="button" onClick={() => copyToClipboard('62086364')} style={{ background: 'var(--crema-natural)', border: '1px solid var(--beige-arena)', borderRadius: '4px', padding: '0.3rem 0.6rem', fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.2rem', color: 'var(--verde-bosque)', marginLeft: '1rem' }}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                  Copiar
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: isMobile ? 'center' : 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '0.45rem',
+                  flexWrap: 'wrap',
+                  gap: '0.5rem',
+                }}
+              >
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: '1.15rem',
+                    fontWeight: 'bold',
+                    color: 'var(--verde-bosque)',
+                  }}
+                >
+                  SINPE: 6208-6364
+                </p>
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard('62086364')}
+                  style={{
+                    background: 'var(--crema-natural)',
+                    border: '1px solid var(--borde-suave)',
+                    borderRadius: '6px',
+                    padding: '0.35rem 0.7rem',
+                    fontSize: '0.8rem',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    color: 'var(--verde-bosque)',
+                    fontWeight: 600,
+                  }}
+                >
+                  <Copy size={13} aria-hidden="true" />
+                  <span>Copiar</span>
                 </button>
               </div>
-              <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.9rem' }}>A nombre de: <strong>Flor Conejo Castro</strong></p>
-              <p style={{ margin: '0', fontSize: '0.85rem', color: 'var(--verde-oliva)' }}>Monto a pagar: <strong style={{ fontSize: '1rem', color: 'var(--cafe-madera)' }}>{formatPrice(createdOrder.total)}</strong></p>
+              <p style={{ margin: '0 0 0.35rem 0', fontSize: '0.92rem' }}>
+                A nombre de: <strong>Flor Conejo Castro</strong>
+              </p>
+              <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--texto-suave)' }}>
+                Monto a pagar:{' '}
+                <strong style={{ fontSize: '1.05rem', color: 'var(--cafe-madera)' }}>
+                  {formatPrice(createdOrder.total)}
+                </strong>
+              </p>
             </div>
           </div>
 
-          {/* Subir Comprobante (Botón optimizado para móvil) */}
-          <div style={{ marginBottom: '2rem' }}>
+          {/* Subir Comprobante */}
+          <div style={{ marginBottom: '1.5rem' }}>
             {!receiptPreview ? (
-              <div 
+              <div
                 onClick={() => fileInputRef.current?.click()}
                 onDragOver={onDragOver}
                 onDragLeave={onDragLeave}
                 onDrop={onDrop}
-                style={{ 
-                  border: isDragging ? '2px dashed var(--verde-bosque)' : '2px dashed var(--verde-salvia)', 
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
+                }}
+                style={{
+                  border: isDragging
+                    ? '2px dashed var(--verde-bosque)'
+                    : '2px dashed var(--borde-fuerte)',
                   backgroundColor: isDragging ? '#e8f0e5' : 'var(--blanco)',
-                  borderRadius: '8px', padding: '1.5rem', textAlign: 'center', cursor: 'pointer', transition: 'all 0.3s',
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '120px'
+                  borderRadius: '12px',
+                  padding: '1.5rem',
+                  textAlign: 'center',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minHeight: '120px',
                 }}
               >
-                <div style={{ fontSize: '2rem', color: 'var(--verde-salvia)', marginBottom: '0.5rem' }}>📷</div>
-                <p style={{ margin: 0, fontWeight: '500', color: 'var(--cafe-madera)', fontSize: '1.1rem' }}>
-                  {isMobile ? 'Toca aquí para subir comprobante' : 'Adjuntar comprobante SINPE'}
+                <Upload
+                  size={26}
+                  style={{ color: 'var(--verde-oliva)', marginBottom: '0.5rem' }}
+                  aria-hidden="true"
+                />
+                <p
+                  style={{
+                    margin: 0,
+                    fontWeight: 600,
+                    color: 'var(--cafe-madera)',
+                    fontSize: '1rem',
+                  }}
+                >
+                  {isMobile ? 'Toca aquí para adjuntar comprobante' : 'Adjuntar comprobante SINPE'}
                 </p>
-                {!isMobile && <p style={{ margin: '0.5rem 0 0 0', fontSize: '0.8rem', color: 'var(--verde-salvia)' }}>(O arrastra la imagen aquí)</p>}
+                {!isMobile && (
+                  <p
+                    style={{
+                      margin: '0.35rem 0 0 0',
+                      fontSize: '0.82rem',
+                      color: 'var(--texto-suave)',
+                    }}
+                  >
+                    (O arrastra la imagen aquí)
+                  </p>
+                )}
               </div>
             ) : (
-              <div style={{ position: 'relative', border: '1px solid var(--beige-arena)', borderRadius: '8px', overflow: 'hidden' }}>
-                <img src={receiptPreview} alt="Comprobante" style={{ width: '100%', maxHeight: '200px', objectFit: 'contain', backgroundColor: '#f0f0f0' }} />
-                <button 
-                  type="button" 
-                  onClick={() => { setReceipt(null); setReceiptPreview(null); }}
-                  style={{ position: 'absolute', top: '10px', right: '10px', backgroundColor: 'rgba(255,255,255,0.9)', border: 'none', borderRadius: '50%', width: '30px', height: '30px', cursor: 'pointer', fontWeight: 'bold', color: 'red', boxShadow: '0 2px 5px rgba(0,0,0,0.2)' }}
+              <div
+                style={{
+                  position: 'relative',
+                  border: '1px solid var(--borde-suave)',
+                  borderRadius: '12px',
+                  overflow: 'hidden',
+                  backgroundColor: 'var(--blanco)',
+                }}
+              >
+                <img
+                  src={receiptPreview}
+                  alt="Vista previa de comprobante"
+                  style={{ width: '100%', maxHeight: '220px', objectFit: 'contain' }}
+                />
+                <button
+                  type="button"
+                  aria-label="Quitar comprobante"
+                  onClick={() => {
+                    if (receiptPreview) URL.revokeObjectURL(receiptPreview);
+                    setReceipt(null);
+                    setReceiptPreview(null);
+                  }}
+                  style={{
+                    position: 'absolute',
+                    top: '10px',
+                    right: '10px',
+                    backgroundColor: 'rgba(255,255,255,0.94)',
+                    border: '1px solid var(--borde-suave)',
+                    borderRadius: '50%',
+                    width: '32px',
+                    height: '32px',
+                    cursor: 'pointer',
+                    fontWeight: 'bold',
+                    color: '#9e2a2b',
+                    boxShadow: '0 2px 5px rgba(0,0,0,0.16)',
+                  }}
                 >
                   ×
                 </button>
               </div>
             )}
-            <input type="file" accept="image/*" ref={fileInputRef} onChange={e => e.target.files?.[0] && handleFile(e.target.files[0])} style={{ display: 'none' }} />
+            <input
+              type="file"
+              accept="image/*"
+              ref={fileInputRef}
+              onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
+              style={{ display: 'none' }}
+            />
           </div>
 
-          {receiptPreview ? (
-            <button onClick={handleUploadReceipt} className="btn-primary" style={{ width: '100%', padding: '1rem', fontSize: '1.1rem', marginBottom: '1rem' }}>
-              Subir Comprobante
+          {receiptPreview && (
+            <button
+              type="button"
+              disabled={uploadingReceipt}
+              onClick={handleUploadReceipt}
+              className="btn-primary"
+              style={{
+                width: '100%',
+                padding: '1rem',
+                fontSize: '1.05rem',
+                marginBottom: '0.85rem',
+              }}
+            >
+              {uploadingReceipt ? 'Subiendo comprobante...' : 'Subir Comprobante'}
             </button>
-          ) : null}
+          )}
 
-          <button onClick={handleWhatsApp} style={{ width: '100%', padding: '1rem', fontSize: '1.1rem', backgroundColor: '#25D366', color: '#fff', border: 'none', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', cursor: 'pointer', fontWeight: 'bold', marginBottom: '1rem', transition: 'background 0.3s' }} onMouseOver={e => e.currentTarget.style.backgroundColor = '#128C7E'} onMouseOut={e => e.currentTarget.style.backgroundColor = '#25D366'}>
-            <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 0C5.385 0 0 5.385 0 12.031c0 2.115.549 4.181 1.591 6.002L.004 24l6.111-1.603c1.758.956 3.743 1.464 5.916 1.464 6.646 0 12.031-5.385 12.031-12.031S18.677 0 12.031 0zm0 21.86c-1.782 0-3.526-.479-5.053-1.385l-.362-.215-3.754.985.996-3.664-.236-.376C2.652 15.7 2.17 13.91 2.17 12.031c0-5.438 4.423-9.861 9.861-9.861s9.861 4.423 9.861 9.861-4.423 9.861-9.861 9.861zm5.414-7.394c-.297-.149-1.758-.868-2.031-.967-.272-.1-.471-.149-.669.149-.198.297-.768.967-.942 1.165-.174.198-.348.223-.645.074-.297-.149-1.255-.462-2.39-1.474-.882-.788-1.478-1.761-1.652-2.058-.174-.297-.018-.458.13-.606.134-.133.297-.348.446-.52.149-.174.198-.297.297-.496.1-.198.05-.371-.025-.52-.074-.149-.669-1.611-.916-2.206-.241-.579-.486-.501-.669-.51-.174-.008-.371-.01-.57-.01-.198 0-.52.074-.793.371-.272.297-1.041 1.016-1.041 2.477 0 1.461 1.065 2.873 1.214 3.071.149.198 2.096 3.197 5.076 4.484.709.307 1.263.491 1.694.629.712.227 1.36.195 1.872.118.574-.086 1.758-.718 2.006-1.413.248-.694.248-1.289.174-1.413-.074-.124-.272-.198-.57-.347z"/></svg>
-            También puedes enviar por WhatsApp
+          <button
+            type="button"
+            onClick={handleWhatsApp}
+            className="btn-primary"
+            style={{
+              width: '100%',
+              padding: '1rem',
+              fontSize: '1.05rem',
+              backgroundColor: '#25D366',
+              borderColor: '#25D366',
+              marginBottom: '1rem',
+            }}
+          >
+            <MessageCircle size={19} aria-hidden="true" />
+            <span>Enviar comprobante por WhatsApp</span>
           </button>
-          
-          <Link to="/" style={{ color: 'var(--verde-salvia)', textDecoration: 'none', fontSize: '0.9rem', fontWeight: 'bold' }}>Volver al Inicio</Link>
+
+          <Link
+            to="/"
+            style={{ color: 'var(--verde-bosque)', fontSize: '0.92rem', fontWeight: 600 }}
+          >
+            Volver al Inicio
+          </Link>
         </div>
       )}
     </div>

@@ -1,0 +1,12 @@
+node_modules
+dist
+backend/dist
+frontend/dist
+backend/uploads
+backend/private_uploads
+backend/.wwebjs_auth
+backend/.wwebjs_cache
+frontend/public/uploads
+frontend/.vercel
+*.tsbuildinfo
+package-lock.json

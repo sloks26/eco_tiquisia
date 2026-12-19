@@ -1,48 +1,66 @@
-import multer from 'multer';
-import path from 'path';
+import crypto from 'crypto';
 import fs from 'fs';
+import path from 'path';
+import multer from 'multer';
+import { env } from './env';
 
-export const UPLOADS = path.join(__dirname, '..', '..', 'uploads');
+export const UPLOADS = env.uploadsDir;
+export const PRIVATE_COMPROBANTES = env.privateComprobantesDir;
+
 if (!fs.existsSync(UPLOADS)) fs.mkdirSync(UPLOADS, { recursive: true });
+if (!fs.existsSync(PRIVATE_COMPROBANTES)) {
+  fs.mkdirSync(PRIVATE_COMPROBANTES, { recursive: true });
+}
 
-// Filtro para aceptar solo imágenes
-const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-  const allowedTypes = /jpeg|jpg|png|webp|gif/i;
-  const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-
-  if (extname) {
-    return cb(null, true);
-  } else {
-    cb(new Error('Solo se permiten imágenes (jpeg, jpg, png, webp, gif)'));
-  }
+const ALLOWED_EXTENSIONS: Record<string, string> = {
+  '.jpg': '.jpg',
+  '.jpeg': '.jpg',
+  '.png': '.png',
+  '.webp': '.webp',
+  '.gif': '.gif',
 };
 
-const heroStorage = multer.diskStorage({
-  destination: (_, __, cb) => cb(null, UPLOADS),
-  filename: (_, file, cb) => {
-    const ext = path.extname(file.originalname);
-    cb(null, `hero_${Date.now()}${ext}`);
+const ALLOWED_MIMES: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+};
+
+const imageFileFilter = (
+  _req: Express.Request,
+  file: Express.Multer.File,
+  cb: multer.FileFilterCallback
+) => {
+  const ext = path.extname(file.originalname || '').toLowerCase();
+  const normalizedExt = ALLOWED_EXTENSIONS[ext];
+  const expectedExtFromMime = ALLOWED_MIMES[file.mimetype];
+
+  if (!normalizedExt || !expectedExtFromMime) {
+    return cb(new Error('Solo se permiten imágenes válidas (jpg, jpeg, png, webp, gif).'));
   }
-});
-export const upload = multer({ storage: heroStorage, fileFilter, limits: { fileSize: 5 * 1024 * 1024 } });
 
-const adminBgStorage = multer.diskStorage({
-  destination: (_, __, cb) => cb(null, UPLOADS),
-  filename: (_, file, cb) => {
-    const ext = path.extname(file.originalname);
-    cb(null, `admin_bg${ext}`);
-  }
-});
-export const uploadAdminBg = multer({ storage: adminBgStorage, fileFilter, limits: { fileSize: 5 * 1024 * 1024 } });
+  return cb(null, true);
+};
 
-const productoStorage = multer.diskStorage({
-  destination: (_, __, cb) => cb(null, UPLOADS),
-  filename: (req, file, cb) => cb(null, `producto_${req.params.id}_${Date.now()}${path.extname(file.originalname)}`)
-});
-export const uploadProducto = multer({ storage: productoStorage, fileFilter, limits: { fileSize: 5 * 1024 * 1024 } });
+const createImageUploader = (destinationDir: string, prefix: string) =>
+  multer({
+    storage: multer.diskStorage({
+      destination: (_req, _file, cb) => cb(null, destinationDir),
+      filename: (_req, file, cb) => {
+        const ext =
+          ALLOWED_MIMES[file.mimetype] ||
+          ALLOWED_EXTENSIONS[path.extname(file.originalname || '').toLowerCase()] ||
+          '.jpg';
+        cb(null, `${prefix}_${crypto.randomUUID()}${ext}`);
+      },
+    }),
+    fileFilter: imageFileFilter,
+    limits: { fileSize: 5 * 1024 * 1024, files: 4 },
+  });
 
-const comprobanteStorage = multer.diskStorage({
-  destination: (_, __, cb) => cb(null, UPLOADS),
-  filename: (req, file, cb) => cb(null, `comprobante_${req.params.id}${path.extname(file.originalname)}`)
-});
-export const uploadComprobante = multer({ storage: comprobanteStorage, fileFilter, limits: { fileSize: 5 * 1024 * 1024 } });
+export const upload = createImageUploader(UPLOADS, 'hero');
+export const uploadNosotros = createImageUploader(UPLOADS, 'nosotros');
+export const uploadAdminBg = createImageUploader(UPLOADS, 'admin_bg');
+export const uploadProducto = createImageUploader(UPLOADS, 'producto');
+export const uploadComprobante = createImageUploader(PRIVATE_COMPROBANTES, 'comprobante');
