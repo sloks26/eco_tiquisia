@@ -27,9 +27,11 @@ const OFFICIAL_CATEGORIES = ['Muebles', 'Cajas Decorativas', 'Cajas para Verdura
 async function migrateCategories() {
   try {
     console.log('Iniciando migración de categorías...');
-    await mongoose.connect(
-      process.env.MONGO_URL || process.env.MONGODB_URI || 'mongodb://localhost:27017/eco_tiquisia'
-    );
+    const mongoUrl = process.env.MONGO_URL;
+    if (!mongoUrl) {
+      throw new Error('MONGO_URL es obligatoria en las variables de entorno.');
+    }
+    await mongoose.connect(mongoUrl);
     console.log('Conectado a MongoDB');
 
     // 1. Crear categorías oficiales si no existen

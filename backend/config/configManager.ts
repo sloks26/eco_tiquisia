@@ -48,7 +48,7 @@ const DEFAULT_CONFIG: ConfigData = {
   nombre_negocio: 'Eco Tiquisia',
   hero_file: '/uploads/hero.png',
   nosotros_file: '/uploads/nosotros.png',
-  passwords: { 'admin@ecotiquisia.com': '2026' },
+  passwords: {},
   productos: [
     {
       id: 'p1',

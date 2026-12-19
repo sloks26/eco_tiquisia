@@ -16,10 +16,14 @@ async function migrate() {
 
   const cfg = readConfig();
 
-  // Create admin user
-  const adminEmail = Object.keys(cfg.passwords)[0] || 'admin@ecotiquisia.com';
-  const adminPass = cfg.passwords[adminEmail] || '2026';
-  const passwordHash = await bcrypt.hash(adminPass, 10);
+  // Create admin user (requiere credenciales explícitas por entorno)
+  const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const adminPass = process.env.ADMIN_PASSWORD || '';
+  if (!adminEmail || adminPass.length < 12) {
+    console.error('ADMIN_EMAIL y ADMIN_PASSWORD (>= 12 caracteres) son obligatorios.');
+    process.exit(1);
+  }
+  const passwordHash = await bcrypt.hash(adminPass, 12);
 
   await AdminUserModel.deleteMany({});
   await AdminUserModel.create({ email: adminEmail, passwordHash });
