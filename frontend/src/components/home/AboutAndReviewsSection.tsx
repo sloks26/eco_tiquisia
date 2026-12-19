@@ -91,7 +91,7 @@ export const AboutAndReviewsSection: React.FC<AboutAndReviewsSectionProps> = ({
   config,
   reviews,
 }) => {
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [reviewForm, setReviewForm] = useState({
     nombreCliente: '',
