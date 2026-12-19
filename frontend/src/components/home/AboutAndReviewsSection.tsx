@@ -349,17 +349,15 @@ export const AboutAndReviewsSection: React.FC<AboutAndReviewsSectionProps> = ({
           </div>
         ) : (
           <div
+            className="card-3d-light card-3d-no-lift"
             style={{
-              backgroundColor: 'var(--blanco)',
-              border: '1px solid var(--borde-suave)',
-              borderRadius: '6px',
-              padding: '1.75rem 2rem',
-              marginBottom: '3.5rem',
+              padding: '1.85rem 2.15rem',
+              marginBottom: '4rem',
               display: 'flex',
               flexWrap: 'wrap',
               justifyContent: 'space-between',
               alignItems: 'center',
-              gap: '1rem',
+              gap: '1.25rem',
             }}
           >
             <div>
@@ -387,16 +385,15 @@ export const AboutAndReviewsSection: React.FC<AboutAndReviewsSectionProps> = ({
               Preguntas Frecuentes
             </h2>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {FAQS.map((faq, index) => {
               const isOpen = openFaq === index;
               return (
                 <div
                   key={faq.q}
+                  className="card-3d-light card-3d-no-lift"
                   style={{
-                    backgroundColor: 'var(--blanco)',
-                    borderRadius: '6px',
-                    border: '1px solid var(--borde-suave)',
+                    borderRadius: '1.25rem',
                     overflow: 'hidden',
                   }}
                 >

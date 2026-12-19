@@ -49,6 +49,12 @@ const AppContent = () => {
   }, []);
 
   useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+  }, []);
+
+  useEffect(() => {
     if (location.hash) {
       const targetId = location.hash.slice(1);
       let attempts = 0;
@@ -64,7 +70,7 @@ const AppContent = () => {
       window.requestAnimationFrame(tryScroll);
       return;
     }
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, [location.pathname, location.search, location.hash]);
 
   const hasStickyBottomBar =
